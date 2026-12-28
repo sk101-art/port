@@ -295,6 +295,7 @@ function answer(s) {
     moved = 0;
     pet.ox = mx - pet.x;
     pet.oy = my - pet.y;
+    pet.tapUntil = (performance.now() - t0) / 1000 + 1.4;
     m.setPointerCapture(e.pointerId);
     m.dataset.d = 1;
   });

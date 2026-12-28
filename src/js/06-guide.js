@@ -22,6 +22,9 @@ const pet = {
     hand: 0,
     tail: 22,
     beamOn: 0,
+    red: 0,
+    tapUntil: 0,
+    land: 0,
   },
   FIG = {};
 const petAt = new Int32Array(PET);
@@ -51,15 +54,18 @@ const near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
         for (let x = 0; x < W * U; x += st) {
           let a = 0,
             l = 0,
+            col = 0,
             n = 0;
           for (let b = y + 1; b < Math.min(y + st, H * U); b += 2)
             for (let e = x + 1; e < Math.min(x + st, W * U); e += 2) {
               const p = ((b | 0) * W * U + (e | 0)) * 4;
-              a += d[p + 3];
-              l += (d[p] * d[p + 3]) / 255;
+              const pa = d[p + 3];
+              a += pa;
+              l += (Math.max(d[p], d[p + 1], d[p + 2]) * pa) / 255;
+              col += ((d[p + 2] - d[p]) * pa) / 255;
               n++;
             }
-          if (a / n > 95) o.push([(x + st / 2) / U - ox, (y + st / 2) / U - oy, (st / U) * 0.53, ((l / a) * 255) / 255]);
+          if (a / n > 95) o.push([(x + st / 2) / U - ox, (y + st / 2) / U - oy, (st / U) * 0.55, ((l / a) * 255) / 255, col / (a / 255) > 40 ? 1 : 0]);
         }
       (FIG[key] || (FIG[key] = {}))[name] = o;
     }

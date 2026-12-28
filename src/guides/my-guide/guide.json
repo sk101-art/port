@@ -1,0 +1,16 @@
+{
+  "name": "Asta",
+  "about": "an armored guide with cyan-lit plates",
+  "hello": "I’m armored, online, and built from the swarm. Point me at anything on the page and I’ll light it up.",
+  "grains": 3200,
+  "detail": [
+    0.7,
+    0.4
+  ],
+  "headDetail": 0.5,
+  "size": [
+    2.7,
+    2.1
+  ],
+  "height": 57
+}

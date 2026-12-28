@@ -12,12 +12,12 @@ vec3 refl(vec3 n){return vec3(2.*n.z*n.xy,2.*n.z*n.z-1.);}
 `;
 
 // a grain is a cursor in flight and a small picture tile once it lands
-const VN = `precision highp float;attribute vec2 v;attribute vec4 a,b;uniform vec2 R;varying vec2 u,uv;varying vec4 k;void main(){float C=cos(a.w),S=sin(a.w),e=1.25;vec2 q=v*e;u=q;vec2 xy=a.xy+vec2(q.x*C-q.y*S,q.x*S+q.y*C)*a.z;float n=b.z;uv=(vec2(mod(n,16.),floor(n/16.))+clamp(v*.62+.5,.03,.97))/vec2(16.,8.);k=vec4(b.x,b.y,b.w,a.z);gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`;
-const FN = `precision mediump float;varying vec2 u,uv;varying vec4 k;uniform sampler2D A;
+const VN = `precision highp float;attribute vec2 v;attribute vec4 a,b;uniform vec2 R;varying vec2 u,uv;varying vec4 k;varying float ac;void main(){float C=cos(a.w),S=sin(a.w),e=1.25;vec2 q=v*e;u=q;vec2 xy=a.xy+vec2(q.x*C-q.y*S,q.x*S+q.y*C)*a.z;ac=step(127.5,b.z);float n=mod(b.z,128.);uv=(vec2(mod(n,16.),floor(n/16.))+clamp(v*.62+.5,.03,.97))/vec2(16.,8.);k=vec4(b.x,b.y,b.w,a.z);gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`;
+const FN = `precision mediump float;varying vec2 u,uv;varying vec4 k;varying float ac;uniform sampler2D A;uniform float RED;
 float sg(vec2 p,vec2 a,vec2 b){vec2 e=b-a,w=p-a;return length(w-e*clamp(dot(w,e)/dot(e,e),0.,1.));}
 float ar(vec2 p){p.x=abs(p.x);vec2 a=vec2(0.,-1.1),b=vec2(.78,.95),n=vec2(0.,.5);float d=min(sg(p,a,b),sg(p,b,n));return (b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x)>0.&&(n.x-b.x)*(p.y-b.y)-(n.y-b.y)*(p.x-b.x)>0.?-d:d;}
 void main(){vec2 q=abs(u)-.86;float bx=max(q.x,q.y),d=mix(ar(u),bx,k.y),x=.55/max(k.w,.4),al=clamp(.5-d/x*.5,0.,1.)*k.z;if(al<.01)discard;
- float t=mix(1.,mix(.92,texture2D(A,uv).r*1.13,smoothstep(2.5,7.,k.w)*.45+.35),k.y*smoothstep(1.3,3.,k.w)),f=mix(1.+.42*sign(u.x)*-1.,1.,k.y);vec3 c=vec3(.965,.98,1.)*k.x*t*f;gl_FragColor=vec4(c,1.)*al;}`;
+ float t=mix(1.,mix(.92,texture2D(A,uv).r*1.13,smoothstep(2.5,7.,k.w)*.45+.35),k.y*smoothstep(1.3,3.,k.w)),f=mix(1.+.42*sign(u.x)*-1.,1.,k.y);vec3 glow=mix(vec3(.18,.92,1.),vec3(1.,.16,.14),RED);vec3 base=mix(vec3(.965,.98,1.),glow,ac);vec3 c=base*k.x*t*f;gl_FragColor=vec4(c,1.)*al;}`;
 const VT = `precision highp float;attribute vec2 p,n;attribute vec2 w;uniform vec2 R;uniform vec4 G;uniform vec2 KO;varying vec3 u;varying vec2 h;varying float z;void main(){vec2 x=G.xy+(p+(p.x>1190.?KO:vec2(0.)))*G.zw+n*(max(1.1,w.x*.46*G.w)+.7);u=vec3(n,w.y);z=max(1.1,w.x*.46*G.w)+.7;h=p;gl_Position=vec4(x.x/R.x*2.-1.,1.-x.y/R.y*2.,0.,1.);}`;
 const FT = `precision highp float;varying vec3 u;varying vec2 h;varying float z;uniform float F;${ENV}void main(){float r=dot(u.xy,u.xy);if(u.z>F||r>1.)discard;float al=clamp((1.-sqrt(r))*z,0.,1.);float q=h.x*.0046+h.y*.0085-T*.22+TI.x*2.5,s=.5+.5*sin(q);
  float v=mix(.66,.94,smoothstep(.1,.9,s))-.22*smoothstep(.07,.0,abs(fract(q*.159+.1)-.5));v+=dot(u.xy,vec2(-.45,-.85))*.13;v+=.45*pow(max(0.,cos(h.x*.0031-h.y*.0012-T*.6)),50.);vec3 c=v*vec3(.965,.985,1.02);gl_FragColor=vec4(c,1.)*al;}`;
@@ -38,9 +38,9 @@ void main(){float q=clamp((C-b.x)/(b.y-b.x),0.,1.),al=smoothstep(0.,.05,q)*(1.-s
  float e=q*(.80+.20*q);vec2 g=a.xy-vec2(0.,S*(1.-c.z)),D=g-P;float o=cos(c.x),p=sin(c.x);vec2 ct=P+vec2(D.x*o-D.y*p,D.x*p+D.y*o)*c.y;
  vec2 xy=mix(mix(P,ct,e),mix(ct,g,e),e),vl=(1.-e)*(ct-P)+e*(g-ct)+vec2(1e-3);float m=smoothstep(.80,1.,e),z=mix(1.35+b.w*1.25,a.z,m)*mix(.6,1.,min(1.,e*5.)),r=atan(vl.x,-vl.y)*(1.-m);
  u=v*1.25;xy+=vec2(u.x*cos(r)-u.y*sin(r),u.x*sin(r)+u.y*cos(r))*z;k=vec4(mix(.72+.28*b.w,a.w,m),m,al,z);gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`;
-const FC = `precision mediump float;varying vec2 u;varying vec4 k;void main(){vec2 q=abs(u);float bx=max(q.x,q.y)-.9,ar=max(u.y-.75,q.x*.92-(u.y+1.1)*.42),d=mix(ar,bx,k.y),al=clamp(.5-d*k.w*.9,0.,1.)*k.z;gl_FragColor=vec4(vec3(.97,.985,1.)*k.x,1.)*al;}`;
+const FC = `precision mediump float;varying vec2 u;varying vec4 k;uniform float RED;void main(){vec2 q=abs(u);float bx=max(q.x,q.y)-.9,ar=max(u.y-.75,q.x*.92-(u.y+1.1)*.42),d=mix(ar,bx,k.y),al=clamp(.5-d*k.w*.9,0.,1.)*k.z;vec3 glow=mix(vec3(.24,.92,1.),vec3(1.,.18,.14),RED);vec3 tint=mix(glow,vec3(.97,.985,1.),k.y);gl_FragColor=vec4(tint*k.x,1.)*al;}`;
 const VG = `precision highp float;attribute vec2 p;uniform vec2 R,P;varying vec2 u;void main(){u=p;vec2 xy=P+p*46.;gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`,
-  FG = `precision mediump float;varying vec2 u;uniform float K;void main(){float d=length(u);gl_FragColor=vec4(.86,.91,1.,1.)*(exp(-d*d*9.)*.55*(1.-smoothstep(.8,1.,d)))*K;}`;
+  FG = `precision mediump float;varying vec2 u;uniform float K,RED;void main(){float d=length(u);vec3 glow=mix(vec3(.20,.92,1.),vec3(1.,.16,.14),RED);vec3 tint=mix(glow,vec3(.86,.94,1.),smoothstep(0.,.9,d));gl_FragColor=vec4(tint,1.)*(exp(-d*d*9.)*.6*(1.-smoothstep(.8,1.,d)))*K;}`;
 const PR = {},
   mk = (d, u) => {
     const b = gl.createBuffer();
@@ -100,7 +100,7 @@ if (ext) {
       ['a', 4, 0, 8, 1, 1],
       ['b', 4, 4, 8, 1, 1],
     ],
-    ['R', 'A'],
+    ['R', 'A', 'RED'],
   );
   prog(
     't',
@@ -128,9 +128,9 @@ if (ext) {
       ['b', 4, 4, 12, 1, 1],
       ['c', 4, 8, 12, 1, 1],
     ],
-    ['R', 'P', 'C', 'S'],
+    ['R', 'P', 'C', 'S', 'RED'],
   );
-  prog('g', VG, FG, [['p', 2, 0, 2, 0]], ['R', 'P', 'K']);
+  prog('g', VG, FG, [['p', 2, 0, 2, 0]], ['R', 'P', 'K', 'RED']);
   bO = mk(OUT, gl.DYNAMIC_DRAW);
   bT = mk(new Float32Array(TUBE));
   const lo = [],

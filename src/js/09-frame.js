@@ -18,6 +18,7 @@ function swarm(T, dt, ds) {
       tm = 1,
       tan = 0,
       tsh,
+      tac = 0,
       W = 6,
       D = 1;
     const bi = GO + (INK[ink[i]][0] / 1728) * 0.7 + R1 * 0.8,
@@ -72,6 +73,7 @@ function swarm(T, dt, ds) {
         ty_ = pet.y + q[1];
         ts = q[2];
         tsh = q[3];
+        tac = q[4] ? 1 : 0;
       } else {
         tx_ = X[i];
         ty_ = Y[i];
@@ -93,6 +95,7 @@ function swarm(T, dt, ds) {
         ty_ = pet.y + q[1];
         ts = q[2];
         tsh = Math.min(1.25, q[3] * (1 + PW.k * 0.12));
+        tac = q[4] ? 1 : 0;
         W = T < SOLID + 0.6 ? 8 + (T - SOLID) * 30 : 28;
         D = 1;
       } else {
@@ -170,7 +173,7 @@ function swarm(T, dt, ds) {
     OUT[o + 3] = AN[i];
     OUT[o + 4] = SH[i];
     OUT[o + 5] = MO[i];
-    OUT[o + 6] = i % 128;
+    OUT[o + 6] = (i % 128) + (tac ? 128 : 0);
     OUT[o + 7] = AL[i];
   }
 }
@@ -287,6 +290,7 @@ function frame(now) {
         gl.uniform2f(U.R, w, h);
         gl.uniform2f(U.P, px_, py_);
         gl.uniform1f(U.K, pet.beamOn);
+        gl.uniform1f(U.RED, pet.red || 0);
         gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
       U = use('c', [bN, bC]);
@@ -294,12 +298,14 @@ function frame(now) {
       gl.uniform2f(U.P, px_, py_);
       gl.uniform1f(U.C, clock);
       gl.uniform1f(U.S, scrollY);
+      gl.uniform1f(U.RED, pet.red || 0);
       ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, NC);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bO);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, OUT);
     let U = use('n', [bN, bO]);
     com(U);
+    gl.uniform1f(U.RED, pet.red || 0);
     ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, N);
     U = use('a', [bQ]);
     com(U);
