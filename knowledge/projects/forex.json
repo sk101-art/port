@@ -1,0 +1,224 @@
+{
+  "id": "forex",
+  "order": 3,
+  "name": "FX Move Forecast",
+  "tagline": "Says how far a currency may move, not which way",
+  "summary": "Big announcements shake currencies. This model forecasts a range for the next 15 or 60 minutes, and widens it before scheduled news by an amount it has learned. The rules were locked before the test data was even downloaded.",
+  "highlights": [
+    "Gives a 90% range for six major pairs",
+    "Widens ahead of scheduled news",
+    "Publishes what did not work"
+  ],
+  "credit": "Historical replay. Not a trading signal.",
+  "beginner": {
+    "line": "It is a weather forecast for currencies: not where the wind blows, but how strong it may get.",
+    "problem": "When a central bank speaks, prices can jump. Most tools give one confident guess. An honest answer is a range, with a fair chance of being right.",
+    "comparison": "Think of a storm warning. The forecaster does not promise where each drop lands. They say how wide the storm is, and widen the zone when a big one is on the calendar.",
+    "steps": [
+      {
+        "title": "Pick a pair",
+        "text": "Say, euro against the dollar."
+      },
+      {
+        "title": "Check the calendar",
+        "text": "Is there big news in the next hour?"
+      },
+      {
+        "title": "Draw a range",
+        "text": "The model says how far the price could travel."
+      },
+      {
+        "title": "Stretch it",
+        "text": "Before major news, the range grows."
+      },
+      {
+        "title": "Keep score",
+        "text": "Afterwards it checks how often it was right."
+      }
+    ],
+    "try": "Open the demo and pick a pair. Every page is marked as a historical replay, so nothing there is live market advice."
+  },
+  "intermediate": {
+    "features": [
+      {
+        "title": "Market overview",
+        "text": "Likely range for six pairs, at 15 or 60 minutes."
+      },
+      {
+        "title": "Pair view",
+        "text": "The range drawn on the chart, with event hours marked."
+      },
+      {
+        "title": "Noise-level stop",
+        "text": "How far a stop must sit to be outside normal movement."
+      },
+      {
+        "title": "Best time",
+        "text": "When movement is large compared with trading cost."
+      },
+      {
+        "title": "Frozen test",
+        "text": "The locked test and its result, in full."
+      },
+      {
+        "title": "Track record",
+        "text": "How often the range held."
+      }
+    ],
+    "results": [
+      {
+        "value": "90.00%",
+        "text": "of moves inside the 90% range"
+      },
+      {
+        "value": "12.5%",
+        "text": "better score in news hours than the method used before"
+      },
+      {
+        "value": "5 of 6",
+        "text": "currency pairs improved; EUR/GBP did not change"
+      }
+    ],
+    "stack": [
+      "Python",
+      "LightGBM",
+      "scikit-learn",
+      "Numba",
+      "pandas",
+      "FastAPI",
+      "Next.js",
+      "TypeScript",
+      "GitHub Actions"
+    ]
+  },
+  "pro": {
+    "architecture": [
+      {
+        "title": "Data",
+        "text": "One-minute bid and ask history from Dukascopy, plus official release calendars."
+      },
+      {
+        "title": "Base forecast",
+        "text": "An online blend of gradient boosting, HAR-X and seasonal EWMA volatility."
+      },
+      {
+        "title": "Event-time kernel",
+        "text": "Variance is scaled by the news tier and by how much of the decay falls in the window."
+      },
+      {
+        "title": "Calibration",
+        "text": "Adaptive conformal inference, kept separately for each session and event tier."
+      },
+      {
+        "title": "Output",
+        "text": "A 90% range, a stop outside normal noise, and a position size."
+      },
+      {
+        "title": "Serve",
+        "text": "A FastAPI service, and a static Next.js site built from its results."
+      }
+    ],
+    "decisions": [
+      {
+        "title": "Pre-registered",
+        "text": "Method, settings and pass rule were tagged freeze-v2 before the 2010–2019 data was downloaded. The test ran once."
+      },
+      {
+        "title": "Leakage controls",
+        "text": "Changing future data must not change any past forecast. That is a test in CI."
+      },
+      {
+        "title": "Block bootstrap by release day",
+        "text": "Six pairs reacting to one release count as one sample."
+      },
+      {
+        "title": "Tiers fixed early",
+        "text": "Event tiers come from 2020–2022 and are never re-estimated on a test period."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Event-time kernel vs session/news ACI",
+        "result": "−12.5% [−16.4, −8.4]"
+      },
+      {
+        "name": "Conditional conformal (2023)",
+        "result": "+2.0%"
+      },
+      {
+        "name": "Plain ACI (2021)",
+        "result": "+20.0%"
+      },
+      {
+        "name": "SPCI / Conformal PID (2023)",
+        "result": "+21.4% / +21.7%"
+      },
+      {
+        "name": "Coverage, 4,081 event hours",
+        "result": "90.00%"
+      }
+    ]
+  },
+  "run": [
+    "git clone https://github.com/sk101-art/forex && cd forex",
+    "pip install -r requirements.txt",
+    "python -m pytest -q",
+    "python -m engine.report_from_summaries --check"
+  ],
+  "astaNotes": [
+    "Hard part: news makes prices jump, and an honest range has to widen before the news without knowing the outcome.",
+    "Key choice: rules, settings and the pass mark were locked before the test data was downloaded, and the test ran once.",
+    "Trade-off: it never says which way a price will go. It only says how far it may move.",
+    "Best proof: 90.00% of moves landed inside the 90% range over 4,081 event hours, with a 12.5% better score than the usual method in news hours.",
+    "Different from a trading bot: it gives no buy or sell signal and claims no profit."
+  ],
+  "example": {
+    "title": "A US central bank decision, on euro against dollar",
+    "steps": [
+      {
+        "title": "A quiet morning",
+        "plain": "Prices are calm, so the range is narrow.",
+        "technical": "The base blend forecasts low variance for the next 60 minutes."
+      },
+      {
+        "title": "Big news is on the calendar",
+        "plain": "The Federal Reserve speaks within the hour.",
+        "technical": "An FOMC release minute falls inside the window. Only the type and time are known."
+      },
+      {
+        "title": "The range grows",
+        "plain": "The model widens it before anything happens.",
+        "technical": "The kernel applies the FOMC tier multiplier times the share of decay in the window."
+      },
+      {
+        "title": "It checks itself",
+        "plain": "It adjusts so that 90% really means 90%.",
+        "technical": "ACI for this session and tier sets the final quantile."
+      },
+      {
+        "title": "You see the range",
+        "plain": "The page shows how far the price could go, never which way.",
+        "technical": "Range, noise-level stop and size are written out."
+      },
+      {
+        "title": "Keeping score",
+        "plain": "After the hour, it marks if the price stayed inside.",
+        "technical": "The hour is scored with the interval score and joins the coverage record."
+      }
+    ]
+  },
+  "next": [
+    {
+      "title": "The 2026 test",
+      "text": "One final run in January 2027, with the same locked method."
+    },
+    {
+      "title": "A live record",
+      "text": "Write each forecast down before the outcome exists, so anyone can check it."
+    },
+    {
+      "title": "A longer calendar",
+      "text": "Add UK inflation and Australian jobs once official dates are sourced."
+    }
+  ]
+}

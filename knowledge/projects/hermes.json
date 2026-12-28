@@ -1,0 +1,221 @@
+{
+  "id": "hermes",
+  "order": 2,
+  "name": "HERMES",
+  "tagline": "Fixes unsafe packages and proves each fix",
+  "summary": "Every app is built on other people’s code, and some of it has known holes. HERMES picks the most urgent one, tries the update in a private copy, runs your tests before and after, and leaves you one button.",
+  "highlights": [
+    "Shows whether a flaw reaches your code",
+    "Tests the update before you see it",
+    "Says no when it cannot prove the fix"
+  ],
+  "credit": "Version 1 complete, December 2026.",
+  "beginner": {
+    "line": "It finds unsafe parts inside your software, swaps them for safe ones, and proves nothing broke.",
+    "problem": "Apps are made from hundreds of ready-made parts. When one turns out to be unsafe, updating it can break the app, so people put it off.",
+    "comparison": "Think of a mechanic who spots a recalled brake part, fits the new one on an identical car, drives it hard, and only then hands you the keys to approve it.",
+    "steps": [
+      {
+        "title": "It reads",
+        "text": "HERMES looks at which parts your project uses."
+      },
+      {
+        "title": "It checks",
+        "text": "It asks public safety lists which ones are unsafe."
+      },
+      {
+        "title": "It tries",
+        "text": "The safe version goes into a private copy."
+      },
+      {
+        "title": "It proves",
+        "text": "Your tests run before and after the change."
+      },
+      {
+        "title": "You tap",
+        "text": "One button creates the fix. It never changes your files itself."
+      }
+    ],
+    "try": "Open the demo and look at “Today”. You will see which projects are safe to deploy and which fixes are ready."
+  },
+  "intermediate": {
+    "features": [
+      {
+        "title": "Today",
+        "text": "One page that says which projects are safe to deploy."
+      },
+      {
+        "title": "Fix tests",
+        "text": "Install, build and test in a private copy, before and after."
+      },
+      {
+        "title": "Ask",
+        "text": "Plain questions answered with the exact lines of code beside them."
+      },
+      {
+        "title": "Telegram bot",
+        "text": "A morning picture of every project, and fix tests you can start by tapping."
+      },
+      {
+        "title": "Install guard",
+        "text": "Coding agents such as Claude Code and Cursor ask before adding a package."
+      },
+      {
+        "title": "Claim Court",
+        "text": "Checks AI launch claims against independent evidence."
+      }
+    ],
+    "results": [
+      {
+        "value": "31",
+        "text": "real repositories tested"
+      },
+      {
+        "value": "87 of 88",
+        "text": "urgent findings confirmed by the OSV database"
+      },
+      {
+        "value": "104",
+        "text": "tests one bad update would have broken, caught first"
+      }
+    ],
+    "stack": [
+      "Python",
+      "FastAPI",
+      "LangGraph",
+      "MCP",
+      "Gemini",
+      "Groq",
+      "Ollama",
+      "SQLite",
+      "Telegram",
+      "n8n"
+    ]
+  },
+  "pro": {
+    "architecture": [
+      {
+        "title": "Cartographer",
+        "text": "Reads manifests and lockfiles, then builds a call graph of your own code."
+      },
+      {
+        "title": "Scout",
+        "text": "Asks OSV and public advisories about the exact versions you install."
+      },
+      {
+        "title": "Guardian",
+        "text": "Follows the call graph to see if the unsafe function is reachable from your code."
+      },
+      {
+        "title": "Proof agent",
+        "text": "Plans the update, tries it in a private copy, repairs what breaks. Up to three tries."
+      },
+      {
+        "title": "Sceptic",
+        "text": "Looks for hidden old versions, skipped tests and packages nobody uses."
+      },
+      {
+        "title": "Fixed rules",
+        "text": "Plain code, not AI, turns the evidence into one of three verdicts."
+      }
+    ],
+    "decisions": [
+      {
+        "title": "The AI suggests, rules decide",
+        "text": "No model output can mark a fix as safe by itself."
+      },
+      {
+        "title": "Two witnesses",
+        "text": "Static analysis alone never lowers urgency. A test run must also show the unsafe function did not execute."
+      },
+      {
+        "title": "Tests must earn their place",
+        "text": "An AI-written test counts only if it passes on your version and fails when the package is broken on purpose."
+      },
+      {
+        "title": "Private copies",
+        "text": "No keys, no real .env files, web access blocked while tests run."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Fix tests on 31 repositories",
+        "result": "4 safe, 2 breaking, 18 to a person"
+      },
+      {
+        "name": "Wrong “never called” answers, 60 trap programs",
+        "result": "0"
+      },
+      {
+        "name": "Planted mistakes caught by the Sceptic",
+        "result": "30 / 30"
+      },
+      {
+        "name": "Automated tests",
+        "result": "983 backend, 288 interface, 17 browser"
+      }
+    ]
+  },
+  "run": [
+    "git clone https://github.com/sk101-art/hermes && cd hermes",
+    "pip install -r requirements.txt",
+    "cd frontend && npm install && npm run build && cd ..",
+    "python -m app.api.server --port 8765"
+  ],
+  "astaNotes": [
+    "Hard part: knowing whether a security hole matters for your code, and whether the update will break it.",
+    "Key choice: the AI can suggest and write tests, but only fixed rules can call a fix safe.",
+    "Trade-off: it sends many fixes to a person rather than guess. On 31 repositories, 24 fixes were tested: 4 safe, 2 breaking, 18 sent to a person.",
+    "Best proof: one update would have broken 104 tests, and it was caught before anyone merged it.",
+    "Different from a normal scanner: a scanner lists warnings. HERMES tries the fix, runs your tests before and after, and leaves one button."
+  ],
+  "example": {
+    "title": "An unsafe lodash inside mitmproxy",
+    "steps": [
+      {
+        "title": "It reads the project",
+        "plain": "HERMES looks through mitmproxy, a real open-source tool.",
+        "technical": "Cartographer parses the manifests and lockfiles and maps the imports."
+      },
+      {
+        "title": "It finds a problem",
+        "plain": "One part, lodash, has a known security hole.",
+        "technical": "Scout matches the installed lodash version against public advisories."
+      },
+      {
+        "title": "Does it matter here?",
+        "plain": "It finds the exact line that loads the bad part.",
+        "technical": "Guardian traces the import and marks the project “fix before deploy”."
+      },
+      {
+        "title": "It tries the safe one",
+        "plain": "The new version goes into a private copy.",
+        "technical": "Proof agent installs the update in an isolated copy, with no keys and web access blocked during tests."
+      },
+      {
+        "title": "It proves it",
+        "plain": "598 tests passed before, and 598 after.",
+        "technical": "598 / 598 on both sides; the Sceptic then looks for reasons to doubt it."
+      },
+      {
+        "title": "One button",
+        "plain": "The fix is ready. A person taps to accept it.",
+        "technical": "Rules return “safe to merge” and prepare a local branch."
+      }
+    ]
+  },
+  "next": [
+    {
+      "title": "Projects that need a database",
+      "text": "Start one inside the private copy, so their tests can run too."
+    },
+    {
+      "title": "Outside reviewers",
+      "text": "Have other engineers check the benchmark findings."
+    },
+    {
+      "title": "More languages",
+      "text": "Go past Python and JavaScript."
+    }
+  ]
+}

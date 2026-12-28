@@ -1,0 +1,222 @@
+{
+  "id": "civicpulse",
+  "order": 5,
+  "name": "CivicPulse",
+  "tagline": "Did the pothole really get fixed?",
+  "summary": "Agencies mark road damage as fixed and the ticket closes, whether or not the hole is gone. CivicPulse only counts a repair when another citizen, standing near it, confirms it.",
+  "highlights": [
+    "Signs photo evidence on the phone",
+    "Lets neighbours confirm or dispute a repair",
+    "Scores agencies in public"
+  ],
+  "credit": "Independent, non-commercial civic project for Bengaluru.",
+  "beginner": {
+    "line": "It is a public record of road repairs that nobody can quietly edit.",
+    "problem": "You report a pothole. Weeks later it says “fixed”. You drive past and it is still there. Nobody ever checks.",
+    "comparison": "Think of a parcel that is not “delivered” until you sign for it. Here, a road is not “fixed” until someone standing beside it agrees.",
+    "steps": [
+      {
+        "title": "Snap",
+        "text": "Take a photo of the damage."
+      },
+      {
+        "title": "Seal",
+        "text": "Your phone signs it, so it cannot be faked later."
+      },
+      {
+        "title": "Send",
+        "text": "It reaches the right agency’s desk."
+      },
+      {
+        "title": "Claim",
+        "text": "The agency says it is fixed and adds a photo."
+      },
+      {
+        "title": "Confirm",
+        "text": "A different citizen nearby says yes or no."
+      }
+    ],
+    "try": "Open the public scorecard to see which agencies finish their repairs. No account needed."
+  },
+  "intermediate": {
+    "features": [
+      {
+        "title": "Signed reports",
+        "text": "Photo, place and time are sealed on the device."
+      },
+      {
+        "title": "Merging",
+        "text": "Reports within 15 metres join one issue, so there are no duplicates."
+      },
+      {
+        "title": "Priority Index",
+        "text": "Ranks issues by traffic, weather and severity."
+      },
+      {
+        "title": "AI checks",
+        "text": "Sorts photos and compares before with after. It can never change a status."
+      },
+      {
+        "title": "Officer desk",
+        "text": "Queues, escalations and a live map across seven agencies."
+      },
+      {
+        "title": "Public scorecard",
+        "text": "Claims, disputes and delays for each agency."
+      }
+    ],
+    "results": [
+      {
+        "value": "686",
+        "text": "tests, all passing"
+      },
+      {
+        "value": "50 m",
+        "text": "how close a verifier must stand"
+      },
+      {
+        "value": "2",
+        "text": "languages: English and Kannada"
+      }
+    ],
+    "stack": [
+      "Next.js",
+      "TypeScript",
+      "PostgreSQL",
+      "PostGIS",
+      "Prisma",
+      "Supabase",
+      "Gemini",
+      "Groq",
+      "Ollama",
+      "Playwright"
+    ]
+  },
+  "pro": {
+    "architecture": [
+      {
+        "title": "Citizen PWA",
+        "text": "The phone signs each photo with a P-256 key. GPS must be accurate to 15 metres."
+      },
+      {
+        "title": "/api/reports",
+        "text": "Checks the signature against a server nonce that expires in five minutes."
+      },
+      {
+        "title": "PostGIS",
+        "text": "Joins reports within 15 metres and snaps them to the real road segment."
+      },
+      {
+        "title": "AI queue",
+        "text": "Photo triage, fix check and explainer. None of them may change a status."
+      },
+      {
+        "title": "Agency desk",
+        "text": "A state machine with deadlines. A dispute escalates by itself."
+      },
+      {
+        "title": "ActionLog",
+        "text": "Append-only. A database trigger blocks any edit or delete."
+      }
+    ],
+    "decisions": [
+      {
+        "title": "AI is advisory by construction",
+        "text": "An invariant check throws if an AI step tries to change a status."
+      },
+      {
+        "title": "Grounded explanations",
+        "text": "Quotes must exist word for word in the source, and numbers must appear in the facts."
+      },
+      {
+        "title": "Strict verifiers",
+        "text": "Not the reporter, not the officer, an account at least 24 hours old, within 50 m."
+      },
+      {
+        "title": "Fair scoring",
+        "text": "Rates appear only with five or more samples."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Tests in CI, 126 files",
+        "result": "686 / 686"
+      },
+      {
+        "name": "API routes / pages / models",
+        "result": "67 / 38 / 40"
+      },
+      {
+        "name": "Provider chain",
+        "result": "Gemini → Groq → Ollama → rules"
+      },
+      {
+        "name": "Scheduled jobs",
+        "result": "11"
+      }
+    ]
+  },
+  "run": [
+    "git clone https://github.com/sk101-art/CivicPulse && cd CivicPulse",
+    "npm install",
+    "cp .env.example .env.local",
+    "npx prisma migrate deploy && npm run db:seed",
+    "npm run dev"
+  ],
+  "astaNotes": [
+    "Hard part: proving that a repair really happened, when the agency closing the ticket is also the one claiming it.",
+    "Key choice: a repair counts only when a different citizen, within 50 metres, confirms it.",
+    "Trade-off: strict checks mean fewer confirmations, but each one can be trusted.",
+    "Best proof: 686 tests pass, and the code throws an error if an AI step ever tries to change a status.",
+    "Different from a complaint app: a complaint app ends at 'closed'. This one starts checking there."
+  ],
+  "example": {
+    "title": "A pothole on Outer Ring Road",
+    "steps": [
+      {
+        "title": "Someone reports it",
+        "plain": "They take a photo from the roadside.",
+        "technical": "The PWA signs it with ECDSA P-256 and a server nonce that lasts five minutes."
+      },
+      {
+        "title": "Already known",
+        "plain": "Another report sits 9 metres away, so the two join.",
+        "technical": "PostGIS finds an open issue inside the 15 m radius and raises its confidence."
+      },
+      {
+        "title": "It gets a rank",
+        "plain": "Busy road, bad weather, deep hole: it moves up.",
+        "technical": "Priority Index combines traffic, weather and severity on the snapped OSM segment."
+      },
+      {
+        "title": "“It is fixed”",
+        "plain": "The agency says so and adds a photo.",
+        "technical": "Status becomes CLAIMED_FIXED. The AI compares before and after, as advice only."
+      },
+      {
+        "title": "A neighbour checks",
+        "plain": "Someone else, standing nearby, looks at the road.",
+        "technical": "Not the reporter, not the officer, an account over 24 hours old, within 50 m."
+      },
+      {
+        "title": "Yes or no",
+        "plain": "Yes closes it. No sends it back, faster.",
+        "technical": "VERIFIED_FIXED, or DISPUTED with automatic SLA escalation."
+      }
+    ]
+  },
+  "next": [
+    {
+      "title": "More roads",
+      "text": "Grow from Outer Ring Road to the rest of Bengaluru."
+    },
+    {
+      "title": "More languages",
+      "text": "Add to English and Kannada."
+    },
+    {
+      "title": "Work with agencies",
+      "text": "Invite them to answer claims directly on the desk."
+    }
+  ]
+}

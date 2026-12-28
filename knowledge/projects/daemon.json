@@ -1,0 +1,214 @@
+{
+  "id": "daemon",
+  "order": 4,
+  "name": "Daemon Hour",
+  "tagline": "The live game that ran a college hackathon",
+  "summary": "A hackathon where time is money, literally. Teams bid in auctions, spin for power-ups and race through bingo while a sand clock counts down their own deadline. Organisers run every round from one control deck.",
+  "highlights": [
+    "Runs auctions, spins, bingo and quizzes live",
+    "Gives every team its own countdown",
+    "Survives a room full of phones on one Wi-Fi"
+  ],
+  "credit": "Built for the Mobile App Development Club, NHCE.",
+  "beginner": {
+    "line": "It is a game show running on everyone’s phone, inside a hackathon.",
+    "problem": "Hackathons can feel flat: people sit and type for hours. The club wanted suspense, and a way to run it for a full hall without chaos.",
+    "comparison": "Think of a board game where the timer is a prize. Win an auction and your hourglass gets more sand. Land on a bad square and you lose some.",
+    "steps": [
+      {
+        "title": "Teams sign in",
+        "text": "Each team gets its own screen and sand clock."
+      },
+      {
+        "title": "They play",
+        "text": "Auction, wheel, bingo and a quick quiz."
+      },
+      {
+        "title": "Time moves",
+        "text": "Winning adds minutes. Losing takes them away."
+      },
+      {
+        "title": "Need help?",
+        "text": "One tap lights a red strip for the organisers."
+      },
+      {
+        "title": "Deadline",
+        "text": "When the sand runs out, the build is over."
+      }
+    ],
+    "try": "Open the site to see the login panel and its sand clock. The game itself opens only for registered teams."
+  },
+  "intermediate": {
+    "features": [
+      {
+        "title": "Auction",
+        "text": "Organisers sell lots. The winner’s points drop on their phone in about a second."
+      },
+      {
+        "title": "Spin",
+        "text": "Power-ups and penalties that move a team’s deadline."
+      },
+      {
+        "title": "Bingo",
+        "text": "Squares stamped at milestones, bonuses for full lines."
+      },
+      {
+        "title": "Rapid Fire",
+        "text": "A timed quiz with its own question order for each team."
+      },
+      {
+        "title": "Control deck",
+        "text": "Clock, rounds, staff and venues in one place."
+      },
+      {
+        "title": "Help button",
+        "text": "Calls an organiser and stays lit until it is handled."
+      }
+    ],
+    "results": [
+      {
+        "value": "200+",
+        "text": "people used it live, in 25 teams"
+      },
+      {
+        "value": "about 1 s",
+        "text": "from organiser to team screen"
+      },
+      {
+        "value": "10 s",
+        "text": "to roll back a bad release"
+      }
+    ],
+    "stack": [
+      "Next.js 15",
+      "React 19",
+      "TypeScript",
+      "Supabase",
+      "Postgres",
+      "Realtime",
+      "Vercel"
+    ]
+  },
+  "pro": {
+    "architecture": [
+      {
+        "title": "Control deck",
+        "text": "Auction, spin, bingo, quiz, clock and staff, all in one organiser console."
+      },
+      {
+        "title": "Postgres",
+        "text": "Nine realtime tables with row-level security, so a team can only read its own rows."
+      },
+      {
+        "title": "Realtime",
+        "text": "Each phone checks about 150 bytes every 6 seconds, and stops when the tab is hidden."
+      },
+      {
+        "title": "Team dashboard",
+        "text": "Countdown, points and rounds. The sand clock runs outside React."
+      },
+      {
+        "title": "Activity log",
+        "text": "Every action and every closed round is kept as a read-only record."
+      }
+    ],
+    "decisions": [
+      {
+        "title": "Checks, not broadcasts",
+        "text": "Each team polls about 150 bytes of its own data every 6 seconds, and stops when the tab is hidden."
+      },
+      {
+        "title": "8-hour sessions",
+        "text": "Default one-hour tokens would all expire together and cause a second sign-in rush."
+      },
+      {
+        "title": "Seeded shuffle",
+        "text": "Question order depends on team number, so adding a team changes nobody’s paper."
+      },
+      {
+        "title": "Physics outside React",
+        "text": "The sand clock is an imperative loop, so grains never trigger a re-render."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Designed for",
+        "result": "1,000 phones"
+      },
+      {
+        "name": "Used live by",
+        "result": "200+ people, 25 teams"
+      },
+      {
+        "name": "Sign-in rush",
+        "result": "300 per 5 minutes from one campus address"
+      },
+      {
+        "name": "Weak phones",
+        "result": "clock drops to 15–30 fps"
+      }
+    ]
+  },
+  "run": [
+    "git clone https://github.com/sk101-art/daemon && cd daemon",
+    "npm install",
+    "cp .env.example .env.local",
+    "npm run dev"
+  ],
+  "astaNotes": [
+    "Hard part: a hall full of phones on one Wi-Fi, all needing the same live clock.",
+    "Key choice: each phone asks for about 150 bytes of its own data every 6 seconds instead of listening to everything.",
+    "Trade-off: sessions last 8 hours, so hundreds of sign-ins do not expire and rush back at once.",
+    "Best proof: more than 200 people in 25 teams used it live.",
+    "Different from an event page: it is the game itself. Winning an auction changes a team's own deadline."
+  ],
+  "example": {
+    "title": "One lot is sold in the auction",
+    "steps": [
+      {
+        "title": "The round opens",
+        "plain": "An organiser unlocks the auction.",
+        "technical": "The round flag is written to Postgres and the tab unlocks on every team screen."
+      },
+      {
+        "title": "Teams bid",
+        "plain": "They bid with points they have earned.",
+        "technical": "Staff enter bids by paddle number in the control deck."
+      },
+      {
+        "title": "Sold",
+        "plain": "The organiser marks the winner.",
+        "technical": "The sale is written to Postgres and the points come off."
+      },
+      {
+        "title": "The phone updates",
+        "plain": "The team sees its points drop in about a second.",
+        "technical": "Realtime plus a per-team change check brings the new row to the dashboard."
+      },
+      {
+        "title": "A spin adds time",
+        "plain": "The wheel lands on “+10 min” and the sand clock refills.",
+        "technical": "The deadline moves for that team only, and the clock re-flows on each phone."
+      },
+      {
+        "title": "The round closes",
+        "plain": "Points are saved so nobody can argue later.",
+        "technical": "The round freezes into a read-only record in the activity log."
+      }
+    ]
+  },
+  "next": [
+    {
+      "title": "Rounds without code",
+      "text": "Let organisers design their own round from the control deck."
+    },
+    {
+      "title": "Any club can host",
+      "text": "Turn it into a kit another college can set up."
+    },
+    {
+      "title": "A full 1,000-phone run",
+      "text": "Test it at the size it was designed for."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "Nib",
+  "about": "a bold little inventor",
+  "hello": "I came out of Sujay’s portrait. I carry the pen that wrote his signature.",
+  "grains": 1400,
+  "detail": [
+    1,
+    0.5
+  ],
+  "size": [
+    2.3,
+    1.75
+  ],
+  "height": 50
+}

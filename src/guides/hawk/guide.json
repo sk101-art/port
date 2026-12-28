@@ -1,0 +1,15 @@
+{
+  "name": "Asta",
+  "about": "a liquid-silver hawk",
+  "hello": "I came out of Sujay’s portrait. I have 24 feathers, one for each agent I lead.",
+  "grains": 980,
+  "detail": [
+    1,
+    0.5
+  ],
+  "size": [
+    2.3,
+    1.75
+  ],
+  "height": 50
+}

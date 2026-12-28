@@ -1,0 +1,16 @@
+{
+  "name": "Asta",
+  "about": "a guide in a suit of arrow plates",
+  "hello": "I came out of Sujay’s portrait. My suit is made of the swarm, and the bright line on it is his signature.",
+  "grains": 2840,
+  "detail": [
+    0.7,
+    0.4
+  ],
+  "headDetail": 0.5,
+  "size": [
+    2.7,
+    2.1
+  ],
+  "height": 57
+}

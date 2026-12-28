@@ -1,0 +1,220 @@
+{
+  "id": "autosre",
+  "order": 1,
+  "name": "Auto-SRE",
+  "tagline": "Fixes broken servers, after arguing about it first",
+  "summary": "When an online service freezes, Auto-SRE finds out why. Four AI agents debate the cause, the fix is rehearsed on a copy, and a person is asked whenever the system is not sure enough.",
+  "highlights": [
+    "Debates the cause before touching anything",
+    "Tests every fix on a shadow copy",
+    "Blocks dangerous commands by rule"
+  ],
+  "credit": "Built with a team at the Smart Horizon Hackathon.",
+  "beginner": {
+    "line": "It is an emergency team for websites, made of AI agents that must convince each other before they act.",
+    "problem": "When a shop’s checkout freezes, every minute costs money. Engineers have to wake up, guess what broke and hope the fix does not make it worse.",
+    "comparison": "Think of four doctors around one patient. One is hopeful, one doubts everything, one checks the facts, and a senior doctor decides. Then they practise the treatment on a dummy first.",
+    "steps": [
+      {
+        "title": "It notices",
+        "text": "A service stops answering and the map turns red."
+      },
+      {
+        "title": "They argue",
+        "text": "The agents debate what went wrong, out loud."
+      },
+      {
+        "title": "They rehearse",
+        "text": "The fix is tried on a copy, never on the real thing."
+      },
+      {
+        "title": "You approve",
+        "text": "If confidence is under 85%, a person has to say yes."
+      },
+      {
+        "title": "It checks",
+        "text": "The service is restarted and its health is measured again."
+      }
+    ],
+    "try": "Open the console and press “Jump to incident”. You will watch a real recorded failure being argued over and fixed."
+  },
+  "intermediate": {
+    "features": [
+      {
+        "title": "Live debate",
+        "text": "Optimist, Critic and Fact-Checker argue in rounds. An Orchestrator scores agreement and evidence."
+      },
+      {
+        "title": "Shadow sandbox",
+        "text": "Eight stages reproduce the fault on a copy, test the fix, verify, roll back and clean up."
+      },
+      {
+        "title": "Safety Shell",
+        "text": "Destructive commands are stopped before anything runs."
+      },
+      {
+        "title": "Learned skills",
+        "text": "A fix that worked is saved and offered the next time the same failure appears."
+      },
+      {
+        "title": "Business impact",
+        "text": "Estimates what the outage cost and what was saved, as a range."
+      },
+      {
+        "title": "Copilot",
+        "text": "Answers questions about any incident and cites its evidence."
+      }
+    ],
+    "results": [
+      {
+        "value": "18 of 18",
+        "text": "right service and right fix, over three fault types"
+      },
+      {
+        "value": "6 of 6",
+        "text": "destructive plans blocked"
+      },
+      {
+        "value": "39 s",
+        "text": "with a learned skill, against 175 s for a full debate"
+      }
+    ],
+    "stack": [
+      "Python",
+      "React 19",
+      "TypeScript",
+      "NATS JetStream",
+      "Ollama",
+      "Gemini",
+      "Docker",
+      "Prometheus",
+      "Loki",
+      "SQLite FTS5"
+    ]
+  },
+  "pro": {
+    "architecture": [
+      {
+        "title": "Signals",
+        "text": "Prometheus, Loki, Docker, Postgres, Redis and RabbitMQ are read together, so one failure is seen from every side."
+      },
+      {
+        "title": "Debate",
+        "text": "Four agents talk over NATS JetStream. Every message streams to the browser by SSE."
+      },
+      {
+        "title": "Shadow sandbox",
+        "text": "Eight stages run on shadow-* containers, from reproducing the fault to rollback and cleanup."
+      },
+      {
+        "title": "Policy gate",
+        "text": "Acts alone only with confidence of 85 or more, a verified shadow run and no veto."
+      },
+      {
+        "title": "Executor",
+        "text": "Knows six allowlisted actions and nothing else. It rolls back by itself if a step fails."
+      },
+      {
+        "title": "Learn",
+        "text": "The run goes to a ledger, then to layered knowledge, then becomes a reusable skill."
+      }
+    ],
+    "decisions": [
+      {
+        "title": "Allowlist, not blocklist",
+        "text": "The executor only knows six actions, so an unknown command cannot run at all."
+      },
+      {
+        "title": "A 3B model by default",
+        "text": "qwen2.5:3b matches the 7B model’s 100% here and runs 3 to 4 times faster, because it fits on a 4 GB GPU."
+      },
+      {
+        "title": "Hybrid search",
+        "text": "BM25 and MiniLM vectors fused with RRF: Recall@5 of 1.00 on 50 queries, p95 latency 80 ms."
+      },
+      {
+        "title": "Skills can lose trust",
+        "text": "Each skill carries a Beta posterior and is demoted after two failures."
+      }
+    ],
+    "tests": [
+      {
+        "name": "Target and fix, 3 faults × 3 runs × 2 models",
+        "result": "18 / 18"
+      },
+      {
+        "name": "kubectl delete attempts vetoed",
+        "result": "6 / 6"
+      },
+      {
+        "name": "MRR, clean queries / misspelled",
+        "result": "0.93 / 0.87"
+      },
+      {
+        "name": "Automated tests",
+        "result": "129 Python, 63 UI"
+      }
+    ]
+  },
+  "run": [
+    "git clone --recurse-submodules https://github.com/sk101-art/tcp && cd tcp",
+    "pip install -r requirements.txt",
+    "python -m pytest tests/ -m \"not runtime\" -q"
+  ],
+  "astaNotes": [
+    "Hard part: stopping confident agents from doing damage. A plan that sounds right can still delete everything.",
+    "Key choice: the executor only knows six safe actions, so an unknown or dangerous command has no way to run. That is stronger than keeping a list of banned commands.",
+    "Trade-off: a full debate takes 175 seconds. A learned skill brings a repeat failure down to 39 seconds.",
+    "Best proof: 18 of 18 right service and right fix, and 6 of 6 destructive plans blocked.",
+    "Different from a normal alert tool: alerts tell you something broke. This argues over the cause, rehearses the fix on a copy and asks a person when it is unsure."
+  ],
+  "example": {
+    "title": "Checkout freezes during a sale",
+    "steps": [
+      {
+        "title": "It freezes",
+        "plain": "Customers cannot pay. The map turns red.",
+        "technical": "order-service fails its health probes; the topology marks it frozen at 0 s."
+      },
+      {
+        "title": "It adds up the cost",
+        "plain": "Auto-SRE starts counting what each minute costs the shop.",
+        "technical": "At +5 s the impact engine prices revenue burn from live traffic and an e-commerce profile."
+      },
+      {
+        "title": "The agents argue",
+        "plain": "Three agents debate the cause and a fourth decides.",
+        "technical": "At +30 s Optimist, Critic and Fact-Checker debate in rounds; the Orchestrator rules."
+      },
+      {
+        "title": "It practises",
+        "plain": "The fix is tried on a copy first.",
+        "technical": "At +60 s the fix runs through the eight-stage shadow sandbox."
+      },
+      {
+        "title": "A person says yes",
+        "plain": "It is only 68% sure, so it asks. The operator approves.",
+        "technical": "At +90 s the policy gate sees 68 < 85 and routes to approval."
+      },
+      {
+        "title": "Back online",
+        "plain": "Checkout works again after 3 minutes 28 seconds.",
+        "technical": "Service restarted and health re-checked. Estimated loss $1,776, against $27,979 for a manual fix."
+      }
+    ]
+  },
+  "next": [
+    {
+      "title": "Measure all ten faults",
+      "text": "The Fault Lab can already break things in ten ways. Three are benchmarked so far."
+    },
+    {
+      "title": "Clearer explanations",
+      "text": "Make the written reason as strong as the choice of fix."
+    },
+    {
+      "title": "Kubernetes",
+      "text": "Bring the same debate, rehearsal and approval beyond Docker."
+    }
+  ]
+}
