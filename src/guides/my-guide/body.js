@@ -453,8 +453,9 @@ function drawPet(T, dt) {
     ease = (k) => Math.min(1, dt * k),
     cmd = p.aim && !p.sleep,
     dn = p.dance > T,
-    pw = typeof PW !== 'undefined' && PW.on,
-    up = p.cast === 'up' || (pw && !cmd && !p.drag),
+    // being clicked only changes his light to red (the site does that); his pose stays as it is
+    pw = false,
+    up = p.cast === 'up',
     slam = p.slam > T ? 1 - (p.slam - T) : -1,
     fast = Math.min(1, Math.max(0, (p.sp || 0) - 40) / 120),
     mv = Math.max(-1, Math.min(1, (p.vx || 0) / 8));
@@ -463,7 +464,7 @@ function drawPet(T, dt) {
   const prevRd = p.rd || 0;
   p.rd = prevRd + ((p.drag ? 0 : Math.max(fast, p.cast === 'up' ? 1 : 0)) - prevRd) * ease(6);
   // Trigger superhero landing crouch when transitioning from flight to standing
-  if (prevRd > 0.35 && p.rd <= 0.35 && !p.drag) p.land = T + 0.65;
+  if (prevRd > 0.35 && p.rd <= 0.35 && !p.drag && !cmd) p.land = T + 0.65;
   p.pw = (p.pw || 0) + ((pw ? 1 : 0) - (p.pw || 0)) * ease(2.4);
   // Red flash when tapped/clicked or dragged
   const redTarget = p.drag || (p.tapUntil || 0) > T ? 1 : 0;
@@ -474,7 +475,8 @@ function drawPet(T, dt) {
   p.fl = (p.fl || 1) + (to - (p.fl || 1)) * ease(10);
   const F = Math.abs(p.fl) < 0.15 ? 0.15 * to : p.fl,
     a0 = cmd ? Math.atan2(p.aim[1] - (p.y - 34 * z), Math.abs(p.aim[0] - p.x)) : 0,
-    landK = p.land > T ? Math.sin(((p.land - T) / 0.65) * Math.PI) : 0,
+    // never crouch while building: it pulled his arm, and the light, down to his legs
+    landK = !cmd && p.land > T ? Math.sin(((p.land - T) / 0.65) * Math.PI) : 0,
     effort = up ? Math.sin(T * 26) * 0.08 : 0;
 
   // Confident hero stance at rest: feet slightly apart, arms down at sides with lightly clenched fists

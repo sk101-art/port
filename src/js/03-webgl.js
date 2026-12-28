@@ -36,11 +36,11 @@ void main(){float d=sd(u)-.07,x=1.3/q.w,al=smoothstep(x,-x,d);vec2 e=vec2(.03,0.
 const VC = `precision highp float;attribute vec2 v;attribute vec4 a,b,c;uniform vec2 R,P;uniform float C,S;varying vec2 u;varying vec4 k;
 void main(){float q=clamp((C-b.x)/(b.y-b.x),0.,1.),al=smoothstep(0.,.05,q)*(1.-smoothstep(b.z,b.z+.24,C));if(C<b.x||C>b.z+.25){gl_Position=vec4(3.,3.,0.,1.);u=v;k=vec4(0.);return;}
  float e=q*(.80+.20*q);vec2 g=a.xy-vec2(0.,S*(1.-c.z)),D=g-P;float o=cos(c.x),p=sin(c.x);vec2 ct=P+vec2(D.x*o-D.y*p,D.x*p+D.y*o)*c.y;
- vec2 xy=mix(mix(P,ct,e),mix(ct,g,e),e),vl=(1.-e)*(ct-P)+e*(g-ct)+vec2(1e-3);float m=smoothstep(.80,1.,e),z=mix(1.35+b.w*1.25,a.z,m)*mix(.6,1.,min(1.,e*5.)),r=atan(vl.x,-vl.y)*(1.-m);
+ vec2 xy=mix(mix(P,ct,e),mix(ct,g,e),e),vl=(1.-e)*(ct-P)+e*(g-ct)+vec2(1e-3);float m=smoothstep(.80,1.,e),z=mix(1.7+b.w*1.5,a.z,m)*mix(.6,1.,min(1.,e*5.)),r=atan(vl.x,-vl.y)*(1.-m);
  u=v*1.25;xy+=vec2(u.x*cos(r)-u.y*sin(r),u.x*sin(r)+u.y*cos(r))*z;k=vec4(mix(.72+.28*b.w,a.w,m),m,al,z);gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`;
-const FC = `precision mediump float;varying vec2 u;varying vec4 k;uniform float RED;void main(){vec2 q=abs(u);float bx=max(q.x,q.y)-.9,ar=max(u.y-.75,q.x*.92-(u.y+1.1)*.42),d=mix(ar,bx,k.y),al=clamp(.5-d*k.w*.9,0.,1.)*k.z;vec3 glow=mix(vec3(.24,.92,1.),vec3(1.,.18,.14),RED);vec3 tint=mix(glow,vec3(.97,.985,1.),k.y);gl_FragColor=vec4(tint*k.x,1.)*al;}`;
+const FC = `precision mediump float;varying vec2 u;varying vec4 k;void main(){vec2 q=abs(u);float bx=max(q.x,q.y)-.9,ar=max(u.y-.75,q.x*.92-(u.y+1.1)*.42),d=mix(ar,bx,k.y),al=clamp(.5-d*k.w*.9,0.,1.)*k.z;gl_FragColor=vec4(vec3(.97,.985,1.)*k.x,1.)*al;}`;
 const VG = `precision highp float;attribute vec2 p;uniform vec2 R,P;varying vec2 u;void main(){u=p;vec2 xy=P+p*46.;gl_Position=vec4(xy.x/R.x*2.-1.,1.-xy.y/R.y*2.,0.,1.);}`,
-  FG = `precision mediump float;varying vec2 u;uniform float K,RED;void main(){float d=length(u);vec3 glow=mix(vec3(.20,.92,1.),vec3(1.,.16,.14),RED);vec3 tint=mix(glow,vec3(.86,.94,1.),smoothstep(0.,.9,d));gl_FragColor=vec4(tint,1.)*(exp(-d*d*9.)*.6*(1.-smoothstep(.8,1.,d)))*K;}`;
+  FG = `precision mediump float;varying vec2 u;uniform float K;void main(){float d=length(u);gl_FragColor=vec4(.86,.91,1.,1.)*(exp(-d*d*9.)*.6*(1.-smoothstep(.8,1.,d)))*K;}`;
 const PR = {},
   mk = (d, u) => {
     const b = gl.createBuffer();

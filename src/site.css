@@ -2562,7 +2562,7 @@ html:not(.intro) #bar {
   pointer-events: none;
   opacity: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #ff2a2ab0, #ff1f1f70 22%, #d4101034 46%, #0000 68%);
+  background: radial-gradient(circle, #ff2a2a4d, #ff1f1f2e 26%, #d4101014 48%, #0000 66%);
 }
 html.canask,
 html.canask * {
