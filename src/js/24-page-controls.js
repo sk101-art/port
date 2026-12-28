@@ -30,7 +30,7 @@ addEventListener('keydown', (e) => {
     else if (TR) endTour();
     else {
       closeAsk();
-      power(0);
+      closeCard();
     }
     $('menu').classList.remove('open');
   }

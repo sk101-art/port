@@ -65,7 +65,8 @@ const near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
               col += ((d[p + 2] - d[p]) * pa) / 255;
               n++;
             }
-          if (a / n > 95) o.push([(x + st / 2) / U - ox, (y + st / 2) / U - oy, (st / U) * 0.55, ((l / a) * 255) / 255, col / (a / 255) > 40 ? 1 : 0]);
+          if (a / n > 95)
+            o.push([(x + st / 2) / U - ox, (y + st / 2) / U - oy, (st / U) * 0.55, ((l / a) * 255) / 255, col / (a / 255) > 40 ? 1 : 0]);
         }
       (FIG[key] || (FIG[key] = {}))[name] = o;
     }
@@ -203,7 +204,8 @@ function tickPet(T, dt, now, ds) {
     const r = PW.on && ((PW.busy && PW.r) || PW.aim || PW.r);
     p.aim = r ? [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2] : calling > now && want ? [mx, my] : null;
   }
-  const ox = p.x;
+  const ox = p.x,
+    oy = p.y;
   if (p.drag) {
     p.x = mx - p.ox;
     p.y = my - p.oy;
@@ -256,7 +258,7 @@ function tickPet(T, dt, now, ds) {
       const m = p.z * 15,
         right = site[2] + m * 2.6 < w,
         left = site[0] - m * 2.6 > 0;
-      p.sx = right ? Math.min(w - m, site[2] + m * 1.9) : left ? Math.max(m, site[0] - m * 1.9) : w - m;
+      p.sx = Math.max(p.z * 24, Math.min(w - p.z * 24, right ? site[2] + m * 1.9 : left ? site[0] - m * 1.9 : w));
       p.sy = Math.max(210, Math.min(h - 14, (site[1] + site[3]) / 2 + p.z * 26));
       p.fly = 1;
       p.pin = 0;
@@ -266,17 +268,53 @@ function tickPet(T, dt, now, ds) {
       : p.pin && !asking
         ? [Math.max(30, Math.min(w - 30, p.pin[0])), Math.max(110, Math.min(h - 6, p.pin[1]))]
         : perch();
-    if (!p.pin && !p.fly) p.y += ds;
-    const dx = gx - p.x,
-      dy = gy - p.y,
+    // steady flight: while the page scrolls he holds his height, then flies to the new spot and lands
+    if (Math.abs(ds) > 0.5) p.scrolled = now;
+    const scrolling = now - (p.scrolled || -1e9) < 260,
+      hold = scrolling && !p.fly && !(p.pin && !p.dropped),
+      tx = hold ? p.x : gx,
+      ty = hold ? Math.max(p.z * GUIDE.height + 70, Math.min(h - 70, p.y)) : gy,
+      dx = tx - p.x,
+      dy = ty - p.y,
       L = Math.hypot(dx, dy),
-      v = Math.min(L * (p.fly ? 3.4 : 2.8), big ? 900 : 620),
-      want2 = L > 0.5 ? v : 0;
-    p.sp = (p.sp || 0) + (want2 - (p.sp || 0)) * Math.min(1, dt * 6);
-    const m = Math.min(L, p.sp * dt);
-    if (L > 0.01) {
-      p.x += (dx / L) * m;
-      p.y += (dy / L) * m;
+      top = big ? 760 : 520,
+      // fast in the open, and slowing in time to touch down softly
+      sp = Math.min(top, Math.sqrt(2 * 1500 * L), L * 5),
+      ux = L > 0.01 ? (dx / L) * sp : 0,
+      uy = L > 0.01 ? (dy / L) * sp : 0,
+      // a limit on how quickly speed may change, so he never twitches when the target moves
+      step = 2600 * Math.min(dt, 0.05),
+      ax = ux - (p.fx || 0),
+      ay = uy - (p.fy || 0),
+      A = Math.hypot(ax, ay),
+      k = A > step ? step / A : 1;
+    p.fx = (p.fx || 0) + ax * k;
+    p.fy = (p.fy || 0) + ay * k;
+    p.x += p.fx * dt;
+    p.y += p.fy * dt;
+    if (L < 1.2 && Math.hypot(p.fx, p.fy) < 40) {
+      p.x = tx;
+      p.y = ty;
+      p.fx = p.fy = 0;
+    }
+    p.sp = Math.hypot(p.fx, p.fy);
+    p.gap = L;
+    p.held = hold ? 1 : 0;
+  }
+  // what a guide needs to fly well: air 0 to 1, steer -1 (left) to 1 (right), climb -1 (up) to 1 (down)
+  {
+    const inAir = p.drag || p.held || p.fly || p.sp > 60 || (p.air > 0.5 && p.gap > 26) ? 1 : 0,
+      vx = p.drag ? (p.x - ox) / Math.max(dt, 0.004) : p.fx || 0,
+      vy = p.drag ? (p.y - oy) / Math.max(dt, 0.004) : p.fy || 0,
+      to = (v) => Math.max(-1, Math.min(1, v / 420)),
+      was = p.air || 0;
+    p.air = was + (inAir - was) * Math.min(1, dt * (inAir ? 7 : 4.5));
+    p.steer = (p.steer || 0) + (to(vx) - (p.steer || 0)) * Math.min(1, dt * 5);
+    p.climb = (p.climb || 0) + (to(vy) - (p.climb || 0)) * Math.min(1, dt * 5);
+    if (inAir) p.flown = 1;
+    else if (p.flown && p.air < 0.55) {
+      p.flown = 0;
+      p.landed = T + 0.45;
     }
   }
   p.vx = ((p.x - ox) / Math.max(dt, 0.004)) * 0.03;
@@ -288,6 +326,9 @@ function tickPet(T, dt, now, ds) {
   p.look += (lk - p.look) * Math.min(1, dt * 5);
   p.sleep = now - lastMove > 40000 && !$('ask').classList.contains('up') && !p.aim ? 1 : 0;
   petPts = drawPet(T, dt);
+  // red means one thing only: he was clicked. It stays until he is clicked again
+  p.red = (p.lit || 0) + ((PW.on ? 1 : 0) - (p.lit || 0)) * Math.min(1, dt * 9);
+  p.lit = p.red;
   $('mini').style.transform = `translate(${p.x - 44}px,${p.y - 140}px)`;
   $('hint').style.transform = `translate(${Math.max(8, Math.min(w - 248, p.x - 215))}px,${Math.max(80, p.y - p.z * GUIDE.height - 62)}px)`;
 }

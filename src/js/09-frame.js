@@ -94,7 +94,7 @@ function swarm(T, dt, ds) {
         tx_ = pet.x + q[0];
         ty_ = pet.y + q[1];
         ts = q[2];
-        tsh = Math.min(1.25, q[3] * (1 + PW.k * 0.12));
+        tsh = Math.min(1.25, q[3]);
         tac = q[4] ? 1 : 0;
         W = T < SOLID + 0.6 ? 8 + (T - SOLID) * 30 : 28;
         D = 1;
@@ -152,8 +152,14 @@ function swarm(T, dt, ds) {
     VY[i] = (VY[i] + (ty_ - Y[i]) * W * W * dt) / c;
     X[i] += VX[i] * dt;
     Y[i] += VY[i] * dt;
+    // his grains never trail behind him: after he has formed they are locked to the pose
+    if (rl === 2 && T > SOLID + 1.2) {
+      X[i] = tx_;
+      Y[i] = ty_;
+      VX[i] = VY[i] = 0;
+    }
     const e = Math.min(1, dt * 5.5);
-    SZ[i] += (ts - SZ[i]) * e;
+    SZ[i] += (ts - SZ[i]) * (rl === 2 && T > SOLID + 1.2 ? 1 : e);
     AL[i] += (ta - AL[i]) * Math.min(1, dt * (ta ? 9 : 7));
     MO[i] += (tm - MO[i]) * e;
     SH[i] += (tsh - SH[i]) * (rl === 2 ? Math.min(1, dt * 26) : e);
@@ -339,13 +345,6 @@ function frame(now) {
     if (k > 0)
       for (const g of AG)
         if (g.k > 0.01)
-          spr(
-            g.x - Math.sin(g.a) * g.s * 1.1 * tip,
-            g.y + Math.cos(g.a) * g.s * 1.1 * tip,
-            g.a,
-            g.s * (0.35 + 0.65 * g.k),
-            k * g.k,
-            g.i,
-          );
+          spr(g.x - Math.sin(g.a) * g.s * 1.1 * tip, g.y + Math.cos(g.a) * g.s * 1.1 * tip, g.a, g.s * (0.35 + 0.65 * g.k), k * g.k, g.i);
   }
 }

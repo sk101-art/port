@@ -237,7 +237,7 @@ function agents(T, dt, now, ds) {
       picks++;
       take(g);
     }
-    if (((g.job && g.job.ph < 0) || (!g.job && (PW.on || (call && want)))) && hold(g, now)) {
+    if (((g.job && g.job.ph < 0) || (!g.job && ((PW.on && PW.r && g.i < 4) || (call && want)))) && hold(g, now)) {
       [g.x, g.y] = homeAt(g.i);
       g.k = 0;
       continue;
@@ -257,14 +257,6 @@ function agents(T, dt, now, ds) {
       Y0 = g.i > 1 ? r[3] : r[1];
       K = 11;
       s = big ? 6 : 5.2;
-      g.k = Math.min(1, g.k + dt * 6);
-    } else if (PW.on) {
-      const q = (g.i / M) * 6.283 + T * (PW.busy ? 3.4 : 1.05),
-        R = (g.i % 2 ? 33 : 41) * pet.z * (1 + Math.sin(T * 2 + g.i) * 0.03);
-      X0 = pet.x + Math.cos(q) * R;
-      Y0 = pet.y - 24 * pet.z + Math.sin(q) * R * 0.92;
-      K = 7;
-      s = big ? 4.6 : 4;
       g.k = Math.min(1, g.k + dt * 6);
     } else {
       home = true;
@@ -288,7 +280,7 @@ function agents(T, dt, now, ds) {
       sp = Math.hypot(nx - g.x, ny - g.y) / Math.max(dt, 0.001);
     let A2 = -0.5;
     if (call && want && !t) A2 = Math.atan2(mx - nx, -(my - ny));
-    else if (PW.on && !t) A2 = PW.r && g.i < 4 ? [-0.8, 0.8, -2.4, 2.4][g.i] : Math.atan2(nx - pet.x, -(ny - pet.y + 24 * pet.z));
+    else if (PW.on && !t && PW.r && g.i < 4) A2 = [-0.8, 0.8, -2.4, 2.4][g.i];
     else if (sp > 150 && (!g.job || g.job.ph <= 0)) A2 = Math.atan2(nx - g.x, -(ny - g.y));
     g.a += Math.atan2(Math.sin(A2 - g.a), Math.cos(A2 - g.a)) * Math.min(1, dt * 9);
     g.x = nx;

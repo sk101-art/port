@@ -171,6 +171,13 @@ const place = (e, r, s) => {
   if (s != null && e.firstChild.textContent !== s) e.firstChild.textContent = s;
   e.classList.toggle('low', r[3] > h - 46);
 };
+// puts the question card away. The red light stays until he is clicked again
+function closeCard() {
+  stopAsk();
+  PW.tags.forEach((t) => t.b.remove());
+  PW.tags = [];
+  card.classList.remove('up');
+}
 function power(on) {
   if (!on && TR) {
     endTour();
@@ -186,34 +193,9 @@ function power(on) {
     closeAsk();
     pet.said = 1;
     pet.sleep = 0;
-    pet.wave = (last - t0) / 1000 + 1.1;
-    $('aura').classList.remove('go');
-    void $('aura').offsetWidth;
-    $('aura').classList.add('go');
     hint(want || big ? 'Point at anything and click it.' : 'Tap anything you want to know about.', 5200);
-    const cx = pet.x,
-      cy = pet.y - 24 * pet.z,
-      L = [];
-    for (let i = 0; i < 420; i++) {
-      const q = (i / 420) * 6.283,
-        R = ((i % 3 ? 58 : 74) * pet.z) / 2 + Math.random() * 3;
-      L.push([
-        cx + Math.cos(q) * R,
-        cy + Math.sin(q) * R * 0.98,
-        1.3,
-        0.95,
-        clock + Math.random() * 0.16,
-        clock + 0.42 + (i / 420) * 0.3,
-        clock + 1.05 + Math.random() * 0.5,
-        1,
-      ]);
-    }
-    emit(L);
   } else {
-    stopAsk();
-    PW.tags.forEach((t) => t.b.remove());
-    PW.tags = [];
-    card.classList.remove('up');
+    closeCard();
     hint('Back to normal.', 1400);
     if (TTS) TTS.stop();
   }
@@ -355,7 +337,7 @@ function goBtns(s) {
       [
         `Take me to ${INFO[k].name}, ${LV3[l]}`,
         () => {
-          power(0);
+          closeCard();
           openProject(k, l);
         },
       ],
@@ -373,7 +355,7 @@ function goBtns(s) {
         [
           `Take me to ${S[k]}`,
           () => {
-            power(0);
+            closeCard();
             goto(k)();
           },
         ],
@@ -639,7 +621,7 @@ $('cf').onsubmit = (e) => {
   e.preventDefault();
   askCard(cq.value);
 };
-$('coff').onclick = () => power(0);
+$('coff').onclick = () => closeCard();
 $('clis').onclick = () => {
   const s = cans.textContent;
   if (TTS && s) TTS.say(s).catch(() => {});
@@ -688,7 +670,7 @@ function tickPower(dt, now) {
   const z = pet.z,
     au = $('aura');
   au.style.transform = `translate(${pet.x}px,${pet.y - 26 * z}px)`;
-  au.style.opacity = PW.k < 0.01 ? 0 : PW.k * (PW.busy ? 1 : 0.72 + Math.sin(now * 0.003) * 0.14);
+  au.style.opacity = PW.k < 0.01 ? 0 : PW.k * (PW.busy ? 1 : 0.86 + Math.sin(now * 0.0022) * 0.08);
   if (!PW.on) return;
   if (iso && PW.tags.length) {
     iso.auto = 0;

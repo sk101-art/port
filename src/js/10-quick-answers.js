@@ -149,7 +149,7 @@ const typeOut = (s) => {
   }, 22);
 };
 const openAsk = () => {
-  power(0);
+  closeCard();
   $('ask').classList.add('up');
   $('hint').style.opacity = 0;
   pet.said = 1;
@@ -316,7 +316,6 @@ function answer(s) {
       pet.drag = 0;
       pet.visit = 0;
       pet.dropped = 1;
-      pet.air = 0;
       pet.pin = [Math.max(30, Math.min(w - 30, pet.x)), Math.max(100, Math.min(h - 6, pet.y))];
       pet.wave = (last - t0) / 1000 + 1.2;
       m.classList.remove('held');

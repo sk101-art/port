@@ -117,7 +117,7 @@ function smash(els, cx, cy) {
 }
 function smashAll() {
   closeAsk();
-  power(0);
+  closeCard();
   const E = [...document.querySelectorAll('main [data-b].on,#pv [data-b].on,footer [data-b].on')].filter((e) => {
     const r = e.getBoundingClientRect();
     return r.width && r.bottom > 70 && r.top < h && !e.pc_ && !e.parentElement.closest('[data-b].on');

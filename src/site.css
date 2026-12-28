@@ -1577,8 +1577,7 @@ footer {
   padding: 76px clamp(16px, 3vw, 32px) 120px;
   color: #101216;
   background:
-    var(--brush),
-    linear-gradient(calc(var(--a) - 60deg), #8a92a1, #dfe4ec 18%, #9aa2b0 34%, #c9d0db 50%, #757d8b 66%, #d5dbe5 82%, #8a92a1);
+    var(--brush), linear-gradient(calc(var(--a) - 60deg), #8a92a1, #dfe4ec 18%, #9aa2b0 34%, #c9d0db 50%, #757d8b 66%, #d5dbe5 82%, #8a92a1);
   box-shadow:
     inset 0 2px #fff,
     inset 0 12px 30px #0005;
@@ -2563,28 +2562,7 @@ html:not(.intro) #bar {
   pointer-events: none;
   opacity: 0;
   border-radius: 50%;
-  background: radial-gradient(circle, #f4f7fc66, #c3cad63a 24%, #8d96a61a 48%, #0000 68%);
-}
-#aura::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2px solid #f4f7fc;
-  opacity: 0;
-}
-#aura.go::after {
-  animation: shock 0.9s cubic-bezier(0.1, 0.7, 0.3, 1);
-}
-@keyframes shock {
-  from {
-    transform: scale(0.15);
-    opacity: 0.95;
-  }
-  to {
-    transform: scale(2.6);
-    opacity: 0;
-  }
+  background: radial-gradient(circle, #ff2a2ab0, #ff1f1f70 22%, #d4101034 46%, #0000 68%);
 }
 html.canask,
 html.canask * {
