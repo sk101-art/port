@@ -9,5 +9,5 @@ Engineering, New Horizon College of Engineering (NHCE)
 Senior secondary school, Kendriya Vidyalaya DRDO, Bengaluru
 Class 12, 2023-24 AY: School CCA Captain (co-curricular activities). Class 11, 2022-23 AY: House Vice Captain.
 Secondary school, Kendriya Vidyalaya K R Puram, Bengaluru
-Class 10, 2021-22 AY: School Captain. Class 9, 2020-21 AY: School Vice Captain. Class 6, 2017-18 AY: House CCA Vice Captain. He was also House Vice Captain during secondary school.
+Class 10, 2021-22 AY: School Captain. Class 9, 2020-21 AY: School Vice Captain. Class 8, 2019-20 AY: House Vice Captain. Class 6, 2017-18 AY: House CCA Vice Captain.
 He is also a presidential-level Scout, Bharat Scouts and Guides.

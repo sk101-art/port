@@ -11,7 +11,7 @@ const PROJECTS = [
     'Auto-SRE',
     '18 of 18',
     'test incidents given the right service and fix',
-    'When a server breaks, four AI agents argue over the cause and test the fix in a sandbox before it runs. It also blocked all 6 destructive plans. Built with a team at a hackathon.',
+    'When a server breaks, four AI agents argue over the cause and test the fix in a sandbox before it runs. It also blocked all 6 destructive plans. Built for a hackathon.',
     D + 'tcp/',
     G_ + 'tcp',
   ],

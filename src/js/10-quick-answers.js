@@ -39,7 +39,7 @@ const KNOW = [
     /sre|incident|debate|hackathon|sandbox/,
     pj(
       'autosre',
-      'Auto-SRE. Four agents argue over why a server broke, then test the fix in a sandbox. 18 of 18 test incidents right, 6 of 6 destructive plans blocked. Built with a team.',
+      'Auto-SRE. Four agents argue over why a server broke, then test the fix in a sandbox. 18 of 18 test incidents right, 6 of 6 destructive plans blocked. Sujay built all of it.',
     ),
   ],
   [

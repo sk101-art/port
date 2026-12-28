@@ -9,7 +9,7 @@
     "Tests every fix on a shadow copy",
     "Blocks dangerous commands by rule"
   ],
-  "credit": "Built with a team at the Smart Horizon Hackathon.",
+  "credit": "Built by Sujay for the Smart Horizon Hackathon.",
   "beginner": {
     "line": "It is an emergency team for websites, made of AI agents that must convince each other before they act.",
     "problem": "When a shop’s checkout freezes, every minute costs money. Engineers have to wake up, guess what broke and hope the fix does not make it worse.",

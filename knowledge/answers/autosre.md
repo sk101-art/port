@@ -14,7 +14,7 @@ Q: How fast is it? Why is the second time faster?
 A: A full debate takes 175 seconds. When the same failure returns, a learned skill cuts that to 39, because it reuses a fix that already worked. A skill that fails twice loses that trust.
 Q: Why a small 3B model?
 A: It scored the same as the 7B model on these tests and ran 3 to 4 times faster, because it fits on a 4 GB GPU. In an outage, speed is part of the answer.
-Q: What did Sujay do in the team? Who built it?
-A: It was built with a team at the Smart Horizon Hackathon. The site does not split the work person by person, so ask him directly for his part.
+Q: Who built it? What did Sujay do? Which part is his? Was it a team project?
+A: Sujay built all of it, for the Smart Horizon Hackathon. That covers the agents and their debate, the sandbox, the safety rules and the console.
 Q: What is SRE? What does the name mean?
 A: SRE stands for site reliability engineering, the job of keeping online services running. Auto-SRE takes on the first response to an outage.

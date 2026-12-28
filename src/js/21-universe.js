@@ -151,7 +151,7 @@ const UNI = [
     t: 'Teamwork',
     c: 'Better together than alone',
     k: ['Collaboration', 'Listening', 'Giving feedback', 'Resolving conflict', 'Coordination', 'Empathy'],
-    w: 'Auto-SRE, built with a team at the Smart Horizon Hackathon',
+    w: 'Running MAD Club and its live events',
   },
   {
     s: -1,

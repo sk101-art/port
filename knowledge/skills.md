@@ -13,7 +13,7 @@ People side, how he leads
 Leadership (Going first, and owning the result): Team building, Decision making, Delegation, Accountability, Setting direction, Mentoring juniors, Taking initiative. Shown by: School Captain, STEM Club President, MAD Club President.
 Speaking (Making a room listen): Public speaking, Debating, Persuasion, Hosting, Storytelling, Presenting, Thinking on his feet. Shown by: Winner, Turn Coat Competition, SARGAM 2024, and runner-up, Tech Debate, Quantum X 2026.
 Events (Turning a plan into a full hall): Event planning, Game design, Logistics, Running a live room, Crowd handling, Time management, Working under pressure. Shown by: Daemon Hour, Git Out, Appsylum, Lost Satellite, Quantum X.
-Teamwork (Better together than alone): Collaboration, Listening, Giving feedback, Resolving conflict, Coordination, Empathy. Shown by: Auto-SRE, built with a team at the Smart Horizon Hackathon.
+Teamwork (Better together than alone): Collaboration, Listening, Giving feedback, Resolving conflict, Coordination, Empathy. Shown by: running MAD Club and its live events.
 Creativity (Ideas nobody asked for yet): Idea generation, Design sense, Content planning, Creative direction, World building. Shown by: Daemon Hour’s sand clock, App of the Week, Builder’s Asylum.
 Character (What stays when it gets hard): Discipline, Service, Resilience, Responsibility, Consistency, Adaptability. Shown by: Presidential-level Scout, and posts held from class 6 to class 12.
 Curiosity (Needing to know how it works): Problem solving, Critical thinking, First principles, Physics, Mathematics, Space, Fast learning, Research. Shown by: He tests what his projects claim before he publishes it.
