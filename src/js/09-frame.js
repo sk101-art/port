@@ -5,7 +5,11 @@ function swarm(T, dt, ds) {
     fr = form && form.el.getBoundingClientRect(),
     W2 = who > 0,
     bh = W2 ? $('cast').getBoundingClientRect() : null,
-    H2 = W2 ? bh.height * 1.02 : 0;
+    H2 = W2 ? bh.height * 1.02 : 0,
+    // power runs out from his chest. Until it reaches a plate, that plate is dull grey
+    heart = srcAt(2),
+    reach = WK.k * 64 * pet.z,
+    lit = (q) => WK.k >= 1 || Math.hypot(pet.x + q[0] - heart[0], pet.y + q[1] - heart[1]) < reach;
   for (let i = 0; i < N; i++) {
     const o = i * 8,
       R1 = r1[i],
@@ -22,16 +26,16 @@ function swarm(T, dt, ds) {
       tac = 0,
       W = 6,
       D = 1;
-    const bi = GO + (INK[ink[i]][0] / 1728) * 0.7 + R1 * 0.8,
-      ai = GO + 1 + hy[i] * 0.7 + R2 * 1.0,
-      fi = FOLD + (1 - hy[i]) * 0.55 + R1 * 0.1;
+    const bi = GO + (INK[ink[i]][0] / 1728) * 1.3 + R1 * 0.9,
+      // the cloud closes into him from the feet up
+      ai = FOLD + (1 - hy[i]) * 0.55 + R1 * 0.1;
     if (T < bi) {
       const q = INK[ink[i]],
         k = q[2] > 3 ? 1 : 0;
       X[i] = G[0] + (q[0] + k * KO[0]) * G[2];
       Y[i] = G[1] + (q[1] + k * KO[1]) * G[3];
-      VX[i] = (R1 - 0.5) * 160;
-      VY[i] = (R2 - 0.5) * 160 - 60;
+      VX[i] = (R1 - 0.5) * 60;
+      VY[i] = (R2 - 0.5) * 60 - 30;
       AL[i] = 0;
       SZ[i] = 2;
       MO[i] = 0;
@@ -46,13 +50,14 @@ function swarm(T, dt, ds) {
       ts = big ? 4.6 : 3.4;
       tm = 0;
       tsh = 0.35 + 0.6 * R2;
-      W = 3.2;
+      // slow to leave the ink, then caught by the current
+      W = Math.min(3, 0.5 + (T - bi) * 1.7);
       D = 0.8;
       tan = Math.atan2(VX[i], -VY[i]);
-    } else if (T < fi || (W2 && rl !== 2)) {
-      const b0 = W2 ? w / 2 : B[0],
-        b1 = W2 ? bh.top : B[1],
-        b2 = W2 ? H2 : B[2];
+    } else if (W2 && rl !== 2) {
+      const b0 = w / 2,
+        b1 = bh.top,
+        b2 = H2;
       tx_ = b0 + hx[i] * b2;
       ty_ = b1 + hy[i] * b2;
       const p = b2 / ROWS,
@@ -73,8 +78,9 @@ function swarm(T, dt, ds) {
         tx_ = pet.x + q[0];
         ty_ = pet.y + q[1];
         ts = q[2];
-        tsh = q[3];
-        tac = q[4] ? 1 : 0;
+        const on = lit(q);
+        tsh = on ? q[3] : q[3] * 0.5;
+        tac = q[4] && on ? 1 : 0;
       } else {
         tx_ = X[i];
         ty_ = Y[i];
@@ -311,8 +317,8 @@ function pickForm() {
 function frame(now) {
   requestAnimationFrame(frame);
   const c0 = performance.now(),
-    T = still ? 99 : (now - t0) / 1000,
-    dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
+    dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000)),
+    T = still ? 99 : WK.on && (now - t0) / 1000 >= SOLID - 0.02 ? stepWake(now) : (now - t0) / 1000;
   last = now;
   const ds = scr - scrollY;
   scr = scrollY;
@@ -324,12 +330,13 @@ function frame(now) {
     live = true;
     if (LITE.back) {
       LITE.back = 0;
-      setTimeout(() => lights(1), 1200);
+      setTimeout(() => lights(1), 7000);
     }
     html.classList.remove('intro');
+    tipsFirst();
     watch();
     try {
-      localStorage.setItem('opened', 1);
+      localStorage.setItem('opened2', 1);
     } catch (e) {}
   }
   $('nav').classList.toggle('solid', scrollY > 40);
@@ -355,7 +362,8 @@ function frame(now) {
   gl.viewport(0, 0, cv.width, cv.height);
   gl.clearColor(0, 0, 0, 0);
   gl.clear(gl.COLOR_BUFFER_BIT);
-  const F = Math.max(0, Math.min(1, (T - WRITE) / LONG)),
+  // written once by the pencil, dissolved to make him, and written again in its place once he is awake
+  const F = still ? 1 : T < SOLID ? Math.max(0, Math.min(1, (T - WRITE) / LONG)) : Math.min(1, Math.max(0, (T - WK.sig) / 1.7)),
     com = (U) => {
       gl.uniform2f(U.R, w, h);
       if (U.T) {
@@ -364,27 +372,16 @@ function frame(now) {
       }
     },
     stageUp = $('stage').classList.contains('up') || (G[1] + 740 * G[3] > 90 && !!panes());
-  if (F > 0 && !stageUp && G[1] + 740 * G[3] > 0) {
+  if (F > 0 && !stageUp && (T < GO + 2.3 || T >= SOLID) && G[1] + 740 * G[3] > 0) {
     const U = use('t', [bT]);
     com(U);
     gl.uniform4f(U.G, ...G);
     gl.uniform2f(U.KO, ...KO);
     gl.uniform1f(U.F, F);
+    gl.uniform1f(U.DS, !still && T > GO && T < SOLID ? T - GO : 0);
     gl.drawArrays(gl.TRIANGLES, 0, TUBE.length / 6);
   }
   if (!still) {
-    if (T > GO && T < FOLD + 1.4) {
-      const K = soft((T - GO - 2.3) / 1.5) * (1 - soft((T - FOLD - 0.1) / 0.9));
-      if (K > 0) {
-        const U = use('b', [bB]);
-        com(U);
-        gl.uniform3f(U.B, ...B);
-        gl.uniform1f(U.K, K);
-        gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, bodyN);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      }
-    }
     if (live) {
       dusk();
       const f = pet.focus || srcAt(0),
@@ -403,7 +400,7 @@ function frame(now) {
     com(U);
     gl.uniform1f(U.RED, pet.red || 0);
     ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, N);
-    if (live) thrust(T, 1);
+    if (live || WK.go) thrust(T, 1);
     U = use('a', [bQ]);
     com(U);
     const spr = (x, y, an, s, k, j) => {
@@ -412,7 +409,7 @@ function frame(now) {
       gl.uniform1f(U.J, j);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
     };
-    if (T > 0.15 && F < 1) {
+    if (T > 0.15 && F < 1 && (T < GO || F > 0)) {
       const s = big ? 8 : 6;
       let px, py;
       if (F <= 0) {

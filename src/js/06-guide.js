@@ -35,6 +35,13 @@ const srcAt = (k) => {
   const q = (pet.src && pet.src[k]) || pet.tip;
   return [pet.x + q[0], pet.y + q[1]];
 };
+// how big he is, chosen in the guide window. A phone starts one step down
+const SIZE = { smaller: 0.62, small: 0.8, medium: 1 };
+let sized = innerWidth > 860 ? 'medium' : 'small';
+try {
+  const v = localStorage.getItem('size');
+  if (Object.hasOwn(SIZE, v)) sized = v;
+} catch (e) {}
 let petPts = [],
   lastMouse = 0;
 const near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -146,7 +153,7 @@ function perch() {
 }
 function tickPet(T, dt, now, ds) {
   const p = pet,
-    zz = GUIDE.size[big ? 0 : 1],
+    zz = GUIDE.size[big ? 0 : 1] * SIZE[sized],
     Z = Math.min((h * 0.4) / 50, w * 0.017);
   if (T < FOLD) {
     p.up = 0;
@@ -155,9 +162,9 @@ function tickPet(T, dt, now, ds) {
   if (!p.up) {
     p.up = 1;
     p.hi = 1;
-    p.z = Z;
+    p.z = Z * (WK.on ? SIZE[sized] : 1);
     p.x = w / 2;
-    p.y = h * (big ? 0.965 : 0.9);
+    p.y = h / 2 + (p.z * GUIDE.height) / 2;
     p.t0 = T;
     p.pin = 0;
     p.dropped = 0;
@@ -171,7 +178,15 @@ function tickPet(T, dt, now, ds) {
     match();
   }
   if (T < SOLID) {
-    p.cast = T > SOLID - 0.75 ? 'up' : '';
+    // asleep, head down, until the power reaches his head
+    p.cast = (WK.on ? WK.k > 0.75 : T > SOLID - 0.75) ? 'up' : '';
+    p.sleep = WK.on && WK.k < 0.45 ? 1 : 0;
+    // he stands in the middle of the screen and grows or shrinks around his own centre as a size is picked
+    if (WK.on) {
+      p.z += (Z * SIZE[sized] - p.z) * Math.min(1, dt * 7);
+      p.x = w / 2;
+      p.y = h / 2 + (p.z * GUIDE.height) / 2;
+    }
     petPts = drawPet(T, dt);
     return;
   }
@@ -180,11 +195,11 @@ function tickPet(T, dt, now, ds) {
   if (p.hi) p.air = p.charge = p.blast = 0;
   p.hi = 0;
   p.z += (zz * (p.zoom || 1) - p.z) * Math.min(1, dt * 2.6);
-  if (!p.ready && T > SOLID + 3.2) {
+  if (!p.ready && T > SOLID + 3.2 && T > WK.sig + 2.8) {
     p.ready = 1;
     $('mini').classList.add('up');
     if (!p.said)
-      hint('' + (myn ? 'Welcome back, ' + myn + '. ' : 'I’m Asta. ') + 'Click me, then click anything you want explained.', 8000);
+      hint('' + (myn ? 'Welcome back, ' + myn + '. ' : 'I’m Asta. ') + (tipsNew() ? 'Press me to ask anything. The glowing button shows what else I can do.' : 'Click me, then click anything you want explained.'), 9000);
   }
   const all = AG.filter((g) => g.job);
   let site = null;
@@ -365,7 +380,15 @@ function tickPet(T, dt, now, ds) {
   // red means one thing only: he was clicked. It stays until he is clicked again
   p.red = (p.lit || 0) + ((PW.on ? 1 : 0) - (p.lit || 0)) * Math.min(1, dt * 9);
   p.lit = p.red;
-  $('mini').style.transform = `translate(${p.x - 44}px,${p.y - 140}px)`;
+  // his button is as big as he is, and never too small for a thumb
+  const bw = Math.round(Math.max(52, p.z * 32.6)),
+    bh = Math.round(Math.max(64, p.z * 53));
+  if (p.bh !== bh) {
+    p.bh = bh;
+    $('mini').style.width = bw + 'px';
+    $('mini').style.height = bh + 'px';
+  }
+  $('mini').style.transform = `translate(${p.x - bw / 2}px,${p.y - bh + 4}px)`;
   $('hint').style.transform = `translate(${Math.max(8, Math.min(w - 248, p.x - 215))}px,${Math.max(80, p.y - p.z * GUIDE.height - 62)}px)`;
 }
 // pair portrait grains with body grains row by row, so the change is one ordered move

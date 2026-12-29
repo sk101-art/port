@@ -13,16 +13,21 @@ addEventListener('pointerup', (e) => {
   if (e.pointerType !== 'mouse') want = 0;
 });
 addEventListener('pointercancel', () => (want = 0));
-const skip = () => {
-  if ((performance.now() - t0) / 1000 < FOLD - 0.2) {
-    t0 = performance.now() - (FOLD - 0.1) * 1000;
-    for (let i = 0; i < N; i++)
-      if (AL[i] < 0.1) {
-        X[i] = B[0] + hx[i] * B[2];
-        Y[i] = B[1] + hy[i] * B[2];
-      }
-  }
-};
+// straight to him, awake, with no opening
+const jumpIn = () => {
+    Object.assign(WK, { on: 0, wait: 0, go: 0, k: 1 });
+    pickB.hidden = wakeB.hidden = true;
+    t0 = performance.now() - (SOLID - 0.55) * 1000;
+    for (let i = 0; i < N; i++) {
+      X[i] = w / 2 + (r1[i] - 0.5) * 90;
+      Y[i] = h * 0.92 - r2[i] * 150;
+      AL[i] = 0;
+    }
+  },
+  skip = () => {
+    if (WK.wait) wake();
+    else if (WK.on && !live) jumpIn();
+  };
 $('skip').onclick = skip;
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -67,6 +72,7 @@ function replay() {
     e.classList.add('q');
   });
   html.classList.add('intro');
+  sleepAgain();
   t0 = performance.now();
 }
 $('burger').onclick = () => {
@@ -116,33 +122,3 @@ addEventListener('resize', () => {
   }, 200);
 });
 size();
-route();
-if (still || !ext) {
-  html.classList.remove('intro');
-  document.querySelectorAll('.q').forEach((e) => e.classList.replace('q', 'on'));
-  document.querySelectorAll('.num').forEach((e) => e.classList.add('done'));
-  $('mini').style.cssText = 'opacity:0;pointer-events:none';
-  if (!ext) {
-    const m = $('name');
-    m.textContent = 'Sujay K';
-    m.style.cssText = 'font:400 64px Badge,sans-serif;aspect-ratio:auto';
-  }
-}
-document.fonts.load('40px Badge').then(() => {
-  if (form && form.el.dataset.form != null) form = null;
-});
-{
-  let op = 0;
-  try {
-    op = localStorage.getItem('opened');
-  } catch (e) {}
-  if (op && ext && !still) {
-    t0 = performance.now() - (SOLID - 0.55) * 1000;
-    for (let i = 0; i < N; i++) {
-      X[i] = w / 2 + (r1[i] - 0.5) * 90;
-      Y[i] = h * 0.92 - r2[i] * 150;
-      AL[i] = 0;
-    }
-  }
-}
-requestAnimationFrame(frame);

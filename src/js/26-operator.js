@@ -108,7 +108,7 @@ document.body.append(VS);
 document.querySelectorAll('.plate').forEach((pl) => {
   const x = make('span', 'xray', `<b>${INFO[pl.id].name}, inside</b><span class="xl">${PROL[pl.id].map(([t, d]) => `<span><b>${esc(t)}</b><i>${esc(d)}</i></span>`).join('')}</span>`);
   x.setAttribute('aria-hidden', 'true');
-  pl.querySelector('.slab').append(x);
+  pl.querySelector('.slab').append(x, make('span', 'xh', 'Hold to X-ray'));
   const b = make('button', 'xr', 'X-ray');
   b.type = 'button';
   b.setAttribute('aria-pressed', 'false');
@@ -442,6 +442,10 @@ function tickOps(dt, now) {
   }
   if (OV.t && !OV.on && !p.drag && !ACT.s && now - OV.t > 420) overload(0);
   if (OV.on && p.drag) play(null);
+  if (!WK.tip && now - t0 > (SOLID + 0.4) * 1000) {
+    WK.tip = 1;
+    showTips();
+  }
   if (p.ready && !NOTE.met) {
     NOTE.met = 1;
     if (!TR) welcome();

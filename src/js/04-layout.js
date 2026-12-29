@@ -1,9 +1,12 @@
 // ---------- layout ----------
 const WRITE = 0.7,
   LONG = 2.9,
-  GO = 3.5,
-  FOLD = 8.6,
+  GO = 4.1,
+  FOLD = 6.9,
   SOLID = FOLD + 2.7;
+// the opening stops here until someone picks his size and wakes him. k is how far the power has spread through him, 0 to 1.
+// hold keeps the rest of the page from being built while he shows the guide button. sig is when the signature is written again
+const WK = { on: 1, wait: 0, picked: 0, go: 0, k: 0, tip: 0, woke: 0, hold: 0, sig: SOLID + 0.8 };
 let w,
   h,
   dpr,

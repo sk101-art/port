@@ -22,7 +22,9 @@ float ar(vec2 p){p.x=abs(p.x);vec2 a=vec2(0.,-1.1),b=vec2(.78,.95),n=vec2(0.,.5)
 void main(){vec2 q=abs(u)-.86;float bx=max(q.x,q.y),d=mix(ar(u),bx,k.y),x=.55/max(k.w,.4),al=clamp(.5-d/x*.5,0.,1.)*k.z;if(al<.01)discard;
  float t=mix(1.,mix(.92,texture2D(A,uv).r*1.13,smoothstep(2.5,7.,k.w)*.45+.35),k.y*smoothstep(1.3,3.,k.w)),f=mix(1.+.42*sign(u.x)*-1.,1.,k.y);vec3 glow=mix(vec3(.18,.92,1.),vec3(1.,.16,.14),RED);vec3 base=mix(vec3(.965,.98,1.),glow,ac);vec3 c=base*k.x*t*f;c=mix(c,mix(vec3(.97,.975,.985)-dot(c,vec3(.333))*vec3(.87,.855,.82),pow(c,vec3(1.45))*mix(.86,1.,ac),bd),lt());gl_FragColor=vec4(c,1.)*al;}`;
 const VT = `precision highp float;attribute vec2 p,n;attribute vec2 w;uniform vec2 R;uniform vec4 G;uniform vec2 KO;varying vec3 u;varying vec2 h;varying float z;void main(){vec2 x=G.xy+(p+(p.x>1190.?KO:vec2(0.)))*G.zw+n*(max(1.1,w.x*.46*G.w)+.7);u=vec3(n,w.y);z=max(1.1,w.x*.46*G.w)+.7;h=p;gl_Position=vec4(x.x/R.x*2.-1.,1.-x.y/R.y*2.,0.,1.);}`;
-const FT = `precision highp float;varying vec3 u;varying vec2 h;varying float z;uniform float F;${LTG}${ENV}void main(){float r=dot(u.xy,u.xy);if(u.z>F||r>1.)discard;float al=clamp((1.-sqrt(r))*z,0.,1.);float q=h.x*.0046+h.y*.0085-T*.22+TI.x*2.5,s=.5+.5*sin(q);
+const FT = `precision highp float;varying vec3 u;varying vec2 h;varying float z;uniform float F,DS;${LTG}${ENV}void main(){float r=dot(u.xy,u.xy);if(u.z>F||r>1.)discard;
+ // it dissolves from left to right, speck by speck
+ if(DS>0.&&fract(sin(dot(floor(h*.22),vec2(12.99,78.23)))*4375.5)<(DS-h.x/1728.*1.3)/.9)discard;float al=clamp((1.-sqrt(r))*z,0.,1.);float q=h.x*.0046+h.y*.0085-T*.22+TI.x*2.5,s=.5+.5*sin(q);
  float v=mix(.66,.94,smoothstep(.1,.9,s))-.22*smoothstep(.07,.0,abs(fract(q*.159+.1)-.5));v+=dot(u.xy,vec2(-.45,-.85))*.13;v+=.45*pow(max(0.,cos(h.x*.0031-h.y*.0012-T*.6)),50.);vec3 c=v*vec3(.965,.985,1.02);c=mix(c,vec3(1.)-c*vec3(1.,.98,.94),lt());gl_FragColor=vec4(c,1.)*al;}`;
 
 const VB = `precision highp float;attribute vec2 p;uniform vec2 R;uniform vec3 B;varying float y;void main(){y=p.y;vec2 x=B.xy+p*B.z;gl_Position=vec4(x.x/R.x*2.-1.,1.-x.y/R.y*2.,0.,1.);}`,
@@ -144,7 +146,8 @@ if (ext) {
       ['n', 2, 2, 6, 0],
       ['w', 2, 4, 6, 0],
     ],
-    ['R', 'G', 'KO', 'F', 'T', 'TI', 'LT'],
+    ['R', 'G', 'KO',
+      'DS', 'F', 'T', 'TI', 'LT'],
   );
   prog('b', VB, FB, [['p', 2, 0, 2, 0]], ['R', 'B', 'K']);
   prog('a', VA, FA, [['p', 2, 0, 2, 0]], ['R', 'q', 'K', 'J', 'T', 'TI']);

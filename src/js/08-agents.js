@@ -265,7 +265,7 @@ function agents(T, dt, now, ds) {
       continue;
     }
     g.out = 0;
-    if (!g.job && queue.length && live && picks < 4) {
+    if (!g.job && queue.length && live && !WK.hold && picks < 4) {
       picks++;
       take(g);
     }
