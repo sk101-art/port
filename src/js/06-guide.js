@@ -23,13 +23,18 @@ const pet = {
     tail: 22,
     beamOn: 0,
     red: 0,
-    tapUntil: 0,
     land: 0,
+    fire: 0,
+    charge: 0,
+    blast: 0,
+    focus: null,
   },
   FIG = {};
-const petAt = new Int32Array(PET);
-bodyIdx.slice(0, PET).forEach((i, k) => (petAt[k] = i));
-const tipOf = () => (pet.tipK < PET && !pet.hi ? petAt[pet.tipK] : -1);
+// where his light leaves him, in window pixels: 0 and 1 are his hands, 2 is his chest. A guide without p.src uses p.tip for all three
+const srcAt = (k) => {
+  const q = (pet.src && pet.src[k]) || pet.tip;
+  return [pet.x + q[0], pet.y + q[1]];
+};
 let petPts = [],
   lastMouse = 0;
 const near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
@@ -48,7 +53,7 @@ const near = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
       ['lo', GUIDE.detail[0]],
       ['hi', GUIDE.detail[1]],
     ]) {
-      const st = (name === 'head' && key === 'lo' ? GUIDE.headDetail || q : q) * U,
+      const st = (key === 'lo' ? (name === 'head' ? GUIDE.headDetail : (GUIDE.fine || {})[name]) || q : q) * U,
         o = [];
       for (let y = 0; y < H * U; y += st)
         for (let x = 0; x < W * U; x += st) {
@@ -92,9 +97,18 @@ function perch() {
     const q = card.getBoundingClientRect();
     return [q.left + p.z * 17, q.top + 1, 1];
   }
+  const pn = document.querySelector('.pane.up');
+  if (pn) {
+    const q = pn.getBoundingClientRect(),
+      m = p.z * 17;
+    if (q.right + m * 1.9 < w) return [p.x < w / 2 && q.left - m * 1.9 > 0 ? q.left - m : q.right + m, Math.min(h - 12, q.bottom), 1];
+    return [q.left + m, q.top + 1, 1];
+  }
   if ($('ask').classList.contains('up')) {
     const q = $('ask').getBoundingClientRect();
-    return [q.left + p.z * 17, q.top + 1, 1];
+    // an answer fills the screen, so he waits on the floor beside the window and covers none of it
+    if ($('stage').classList.contains('up') && q.right + p.z * 32 < w) return [p.x > w / 2 ? q.right + p.z * 17 : q.left - p.z * 17, h - 12, 1];
+    return [p.x > w / 2 ? q.right - p.z * 17 : q.left + p.z * 17, q.top + 1, 1];
   }
   const st = html.classList.contains('pv') ? [...document.querySelectorAll('#pv .flow li.on')] : [];
   const sb = SC.box;
@@ -162,8 +176,10 @@ function tickPet(T, dt, now, ds) {
     return;
   }
   p.cast = '';
+  if (p.hi) p.dim = 0;
+  if (p.hi) p.air = p.charge = p.blast = 0;
   p.hi = 0;
-  p.z += (zz - p.z) * Math.min(1, dt * 2.6);
+  p.z += (zz * (p.zoom || 1) - p.z) * Math.min(1, dt * 2.6);
   if (!p.ready && T > SOLID + 3.2) {
     p.ready = 1;
     $('mini').classList.add('up');
@@ -201,9 +217,22 @@ function tickPet(T, dt, now, ds) {
     const t = [x / all.length, y / all.length];
     p.aim = p.aim ? [p.aim[0] + (t[0] - p.aim[0]) * Math.min(1, dt * 4), p.aim[1] + (t[1] - p.aim[1]) * Math.min(1, dt * 4)] : t;
   } else if (now - (p.busy || 0) > 350) {
-    const r = PW.on && ((PW.busy && PW.r) || PW.aim || PW.r);
-    p.aim = r ? [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2] : calling > now && want ? [mx, my] : null;
+    // a click on him changes only his colour. He raises his hands again when something is picked, or while he reads it
+    const r = PW.on && PW.r && (TR || now - (PW.flash || 0) < 1100) && PW.r,
+      f = form && now - poolT < 1000 && form.el.getBoundingClientRect();
+    p.aim = r
+      ? [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2]
+      : f && f.bottom > 0 && f.top < h
+        ? [(f.left + f.right) / 2, (f.top + f.bottom) / 2]
+        : calling > now && want
+          ? [mx, my]
+          : null;
   }
+  const show = actShow(dt, now, T);
+  if (show) p.aim = show.aim || null;
+  // his speech bubble waits while a scene plays
+  $('hint').style.visibility = show ? 'hidden' : '';
+  if (p.aim) p.focus = p.aim;
   const ox = p.x,
     oy = p.y;
   if (p.drag) {
@@ -263,15 +292,19 @@ function tickPet(T, dt, now, ds) {
       p.fly = 1;
       p.pin = 0;
     } else if (p.fly && now - p.busy > 700) p.fly = 0;
-    const [gx, gy] = p.fly
+    const [gx, gy] = show && show.at
+      ? show.at
+      : p.fly
       ? [p.sx, p.sy]
       : p.pin && !asking
         ? [Math.max(30, Math.min(w - 30, p.pin[0])), Math.max(110, Math.min(h - 6, p.pin[1]))]
-        : perch();
+        : asking || TR || panes()
+          ? perch()
+          : roomy(perch());
     // steady flight: while the page scrolls he holds his height, then flies to the new spot and lands
     if (Math.abs(ds) > 0.5) p.scrolled = now;
     const scrolling = now - (p.scrolled || -1e9) < 260,
-      hold = scrolling && !p.fly && !(p.pin && !p.dropped),
+      hold = scrolling && !(show && show.at) && !p.fly && !(p.pin && !p.dropped),
       tx = hold ? p.x : gx,
       ty = hold ? Math.max(p.z * GUIDE.height + 70, Math.min(h - 70, p.y)) : gy,
       dx = tx - p.x,
@@ -301,11 +334,14 @@ function tickPet(T, dt, now, ds) {
     p.gap = L;
     p.held = hold ? 1 : 0;
   }
+  // scrolling comes in bursts, so its speed is smoothed before he answers to it
+  p.roll = (p.roll || 0) + (-ds / Math.max(dt, 0.004) - (p.roll || 0)) * Math.min(1, dt * 9);
   // what a guide needs to fly well: air 0 to 1, steer -1 (left) to 1 (right), climb -1 (up) to 1 (down)
   {
-    const inAir = p.drag || p.held || p.fly || p.sp > 60 || (p.air > 0.5 && p.gap > 26) ? 1 : 0,
+    const inAir = p.drag || show || p.held || p.fly || p.sp > 60 || (p.air > 0.5 && p.gap > 26) ? 1 : 0,
       vx = p.drag ? (p.x - ox) / Math.max(dt, 0.004) : p.fx || 0,
-      vy = p.drag ? (p.y - oy) / Math.max(dt, 0.004) : p.fy || 0,
+      // scrolling moves the page past him, so he climbs or drops through it
+      vy = (p.drag ? (p.y - oy) / Math.max(dt, 0.004) : p.fy || 0) + (p.drag ? 0 : p.roll * 0.5),
       to = (v) => Math.max(-1, Math.min(1, v / 420)),
       was = p.air || 0;
     p.air = was + (inAir - was) * Math.min(1, dt * (inAir ? 7 : 4.5));

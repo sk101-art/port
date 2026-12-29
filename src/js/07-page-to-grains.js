@@ -149,10 +149,13 @@ function shape(el, cap) {
   }
   return out;
 }
+// bat: nearly out of battery. slow: this machine cannot keep up. Either one halves the grains
+const LOW = { bat: 0, slow: 0 };
 function emit(list) {
-  // list: x, y, size, shade, launch, land, end, stays on screen when scrolling
-  if (!list.length) return;
+  if ((LOW.bat || LOW.slow) && list.length > 60) list = list.filter((g, i) => i % 2 || g[8] === 3);
+  // list: x, y, size, shade, launch, land, end, stays on screen when scrolling, where from (0 and 1 are his hands, 2 is his chest)
   const from = gp;
+  if (!list.length) return [from, 0];
   for (const g of list) {
     const o = gp * 12;
     GR[o] = g[0];
@@ -167,6 +170,7 @@ function emit(list) {
     GR[o + 8] = Math.sign(f) * Math.pow(Math.abs(f), 0.9) * 0.5;
     GR[o + 9] = 0.5 + Math.random() * 0.32;
     GR[o + 10] = g[7] ? 1 : 0;
+    GR[o + 11] = g[8] == null ? gp & 1 : g[8];
     gp = (gp + 1) % NC;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, bC);
@@ -175,6 +179,16 @@ function emit(list) {
     gl.bufferSubData(gl.ARRAY_BUFFER, from * 48, GR.subarray(from * 12));
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, GR.subarray(0, gp * 12));
   }
+  return [from, list.length];
+}
+// moves where grains already in the air will land, for when their window shifts under them
+function nudge([from, n], dy) {
+  if (n > NC / 2) return;
+  gl.bindBuffer(gl.ARRAY_BUFFER, bC);
+  for (let i = 0; i < n; i++) GR[((from + i) % NC) * 12 + 1] += dy;
+  const end = Math.min(NC, from + n);
+  gl.bufferSubData(gl.ARRAY_BUFFER, from * 48, GR.subarray(from * 12, end * 12));
+  if (from + n > NC) gl.bufferSubData(gl.ARRAY_BUFFER, 0, GR.subarray(0, (from + n - NC) * 12));
 }
 function cast(g, j) {
   // first the agent itself, then its frame, then the content in the order it will appear

@@ -62,6 +62,7 @@ $('lhelp').onclick = async () => {
   b.textContent = 'Help me write it';
   drawL();
   if (ext && !still) {
+    pointAt($('lbody'), 1.1);
     const L = [];
     for (const [x, y, z, s] of shape($('lbody'), 900)) {
       const a = clock + Math.random() * 0.3;

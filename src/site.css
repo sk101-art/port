@@ -1754,6 +1754,11 @@ html {
   height: 100%;
   touch-action: pan-y;
 }
+/* drawings that belong to the page stay under its buttons, and under the light sheet */
+main canvas,
+#pv canvas {
+  z-index: 0;
+}
 #uzoom {
   position: absolute;
   right: 0;
@@ -2453,7 +2458,8 @@ html:not(.intro) #bar {
 #said {
   font-size: clamp(18px, 1.9vw, 23px);
   line-height: 1.45;
-  max-width: 34em;
+  width: min(34em, 100%);
+  text-align: left;
   min-height: 4.4em;
   margin: 0;
 }
@@ -2468,13 +2474,14 @@ html:not(.intro) #bar {
   position: fixed;
   left: 50%;
   bottom: 16px;
-  z-index: 32;
+  z-index: 28;
   width: min(680px, calc(100vw - 24px));
-  transform: translate(-50%, 160%);
+  transform: translate(-50%, 0);
+  opacity: 0;
   visibility: hidden;
   transition:
-    transform 0.55s cubic-bezier(0.25, 1.2, 0.4, 1),
-    visibility 0.5s;
+    opacity 0.16s,
+    visibility 0.16s;
   padding: 10px;
   border-radius: 24px;
   border: 1px solid #0000;
@@ -2484,7 +2491,8 @@ html:not(.intro) #bar {
   box-shadow: 0 20px 60px #000c;
 }
 #ask.up {
-  transform: translate(-50%, 0);
+  opacity: 1;
+  transition: none;
   visibility: visible;
 }
 #ask form {
@@ -2552,18 +2560,6 @@ html:not(.intro) #bar {
     padding: 0 16px;
   }
 }
-#aura {
-  position: fixed;
-  left: -150px;
-  top: -150px;
-  width: 300px;
-  height: 300px;
-  z-index: 19;
-  pointer-events: none;
-  opacity: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ff2a2a4d, #ff1f1f2e 26%, #d4101014 48%, #0000 66%);
-}
 html.canask,
 html.canask * {
   cursor: crosshair !important;
@@ -2610,32 +2606,157 @@ html.canask * {
 .tagb.pin {
   box-shadow: 0 0 26px #dfe5ef59;
 }
-.tagb.pin.scan::after {
+/* picked: a frame. Thinking about it: the frame runs with light and the thing itself brightens. Then only the frame again */
+.tagb.pin {
+  transition: box-shadow 0.5s;
+}
+.tagb.pin.scan {
+  border-color: #fff;
+  animation: hum 0.7s ease-in-out infinite alternate;
+}
+.tagb.pin::before,
+.tagb.pin::after {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, #0000, #f4f7fc2e 46%, #f4f7fc70 50%, #0000 52%) 0 0/100% 200%;
-  animation: scan 0.9s linear infinite;
+  opacity: 0;
+  transition: opacity 0.45s;
 }
-@keyframes scan {
+.tagb.pin::before {
+  inset: 0;
+  background: linear-gradient(100deg, #0000 38%, #f4f7fc55 49%, #fff9 50%, #0000 56%) 0 0/260% 100%;
+  -webkit-backdrop-filter: brightness(1.22) contrast(1.08);
+  backdrop-filter: brightness(1.22) contrast(1.08);
+}
+.tagb.pin::after {
+  inset: -4px;
+  padding: 3px;
+  background: conic-gradient(from var(--run), #0000 0 8%, #fff 16%, #0000 24% 58%, #fff 66%, #0000 74%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.tagb.pin.scan::before {
+  opacity: 1;
+  animation: sweep 0.85s linear infinite;
+}
+.tagb.pin.scan::after {
+  opacity: 1;
+  animation: run-round 1.1s linear infinite;
+}
+@property --run {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes run-round {
+  to {
+    --run: 360deg;
+  }
+}
+@keyframes sweep {
   from {
-    background-position: 0 100%;
+    background-position: 100% 0;
   }
   to {
     background-position: 0 0;
   }
 }
+@keyframes hum {
+  from {
+    box-shadow:
+      0 0 18px #dfe5ef80,
+      inset 0 0 14px #dfe5ef40;
+  }
+  to {
+    box-shadow:
+      0 0 46px #f4f7fccc,
+      inset 0 0 30px #dfe5ef80;
+  }
+}
+/* a window Asta is building: it opens from the point where his beam lands */
+.forging {
+  clip-path: circle(var(--fr) at var(--fx) var(--fy));
+}
+.forged {
+  animation: forged 0.55s ease-out;
+}
+@keyframes forged {
+  from {
+    filter: brightness(2.6);
+  }
+}
+/* the light theme is a sheet that turns the colours under it over. Photos are turned over twice */
+#lite {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  display: none;
+  pointer-events: none;
+  -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
+  backdrop-filter: invert(1) hue-rotate(180deg);
+}
+.shot.neg img,
+.shot.neg .piece,
+.slab:hover .shot.neg img {
+  filter: hue-rotate(180deg) invert(1) grayscale(1);
+}
+.slab:hover .shot.neg img,
+.slab:focus-visible .shot.neg img {
+  filter: hue-rotate(180deg) invert(1);
+}
+/* dark shadows would turn into white haze, so on the light side they start out pale */
+html.light :is(.slab, .txt, #card, #ask, #tour, .pane) {
+  box-shadow: 0 22px 54px #ffffff3d;
+}
+html.light .btn:not(.ghost) {
+  box-shadow: 0 8px 22px #ffffff38;
+}
+html.light #hint {
+  color: #f4f6fa;
+  background: #1c2028;
+}
+#lamp {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #0000;
+  background:
+    linear-gradient(#101216, #101216) padding-box,
+    var(--rim) border-box;
+  cursor: pointer;
+}
+/* his reactor: a ring of coils with a core that is lit when the lights are on */
+#lamp i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #dfe3ea 0 3px, #0000 3.8px),
+    repeating-conic-gradient(#dfe3ea 0 32deg, #0000 32deg 60deg);
+  -webkit-mask: radial-gradient(circle, #000 0 4px, #0000 4.6px 6.6px, #000 7.2px);
+  mask: radial-gradient(circle, #000 0 4px, #0000 4.6px 6.6px, #000 7.2px);
+  transition: rotate 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+#lamp:hover i {
+  rotate: 60deg;
+}
+#lamp[aria-pressed='true'] i {
+  background:
+    radial-gradient(circle, #fff 0 4.6px, #0000 5px),
+    repeating-conic-gradient(#fff 0 32deg, #0000 32deg 60deg);
+}
 #card {
   position: fixed;
-  z-index: 32;
+  z-index: 28;
   width: 392px;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(10px) scale(0.98);
   transition:
-    opacity 0.25s,
-    transform 0.35s cubic-bezier(0.2, 1.2, 0.4, 1),
-    visibility 0.25s;
+    opacity 0.16s,
+    visibility 0.16s;
   padding: 16px;
   border-radius: 18px;
   border: 1px solid #0000;
@@ -2647,7 +2768,7 @@ html.canask * {
 #card.up {
   opacity: 1;
   visibility: visible;
-  transform: none;
+  transition: none;
 }
 #card button {
   font:
@@ -2864,7 +2985,7 @@ html.quake #pv {
   position: fixed;
   left: 50%;
   bottom: 16px;
-  z-index: 33;
+  z-index: 28;
   width: min(760px, calc(100vw - 20px));
   transform: translate(-50%, 170%);
   visibility: hidden;
@@ -2967,4 +3088,357 @@ html.quake #pv {
   #tsay {
     font-size: 17px;
   }
+}
+
+/* ---------- the first screen ---------- */
+#top .who {
+  font-size: clamp(16px, 1.35vw, 19px);
+  color: var(--mid);
+  max-width: 44em;
+  margin-top: 10px;
+}
+#proof {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin-top: 20px;
+}
+#proof button {
+  padding: 4px 26px;
+  min-height: 52px;
+  border: 0;
+  border-left: 1px solid #3b404a;
+  background: none;
+  color: var(--mid);
+  font:
+    400 14px/1.3 Text,
+    sans-serif;
+  cursor: pointer;
+}
+#proof button:first-child {
+  border: 0;
+}
+#proof b {
+  display: block;
+  font:
+    400 23px/1.3 Badge,
+    sans-serif;
+  color: #f4f6fa;
+}
+#proof button:hover b {
+  text-shadow: 0 0 16px #dfe5efcc;
+}
+#top .cta {
+  margin: 20px 0 20px;
+}
+@media (min-width: 861px) {
+  #name {
+    max-height: 34vh;
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 620px) {
+  #proof button {
+    padding: 4px 10px;
+    font-size: 13px;
+  }
+  #proof b {
+    font-size: 17px;
+  }
+}
+/* ---------- voice ---------- */
+#mic {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid #0000;
+  border-radius: 50%;
+  background:
+    linear-gradient(#101216, #101216) padding-box,
+    var(--rim) border-box;
+  cursor: pointer;
+}
+#mic i {
+  display: block;
+  width: 9px;
+  height: 16px;
+  margin: -2px auto 0;
+  border-radius: 5px;
+  background: #dfe3ea;
+  box-shadow:
+    0 9px 0 -3.5px #dfe3ea,
+    0 11px 0 -3.5px #dfe3ea;
+}
+#mic[aria-pressed='true'] {
+  animation: hum 0.7s ease-in-out infinite alternate;
+}
+/* ---------- his bigger windows ---------- */
+.pane {
+  position: fixed;
+  z-index: 28;
+  left: 50%;
+  top: max(84px, 12vh);
+  width: min(820px, calc(100vw - 24px));
+  max-height: min(76vh, 720px);
+  overflow: auto;
+  translate: -50% 0;
+  padding: 20px 24px 22px;
+  border-radius: 20px;
+  border: 1px solid #0000;
+  background:
+    linear-gradient(#0d0f13, #0d0f13) padding-box,
+    var(--rim) border-box;
+  box-shadow: 0 24px 70px #000d;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s,
+    visibility 0.16s;
+}
+.pane.up {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.phead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.pane h3 {
+  font-size: 22px;
+  font-weight: 500;
+}
+.pane h4 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #f4f6fa;
+}
+.pane p {
+  color: #c9ced8;
+}
+.phead button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #c9ced8;
+  font:
+    500 15px Text,
+    sans-serif;
+  cursor: pointer;
+}
+.vgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.vcol + .vcol {
+  border-left: 1px solid #2a2e36;
+  padding-left: 32px;
+}
+.vcol .btn {
+  margin-top: 18px;
+}
+.pane select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid #3b404a;
+  background: #15171c;
+  color: var(--ink);
+  font:
+    500 16px Text,
+    sans-serif;
+}
+.vtag {
+  margin-top: 10px;
+}
+.pane .vnum {
+  margin-top: 14px;
+  font:
+    400 34px/1.2 Badge,
+    sans-serif;
+  color: #fff;
+}
+.vboth {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid #2a2e36;
+}
+@media (max-width: 860px) {
+  .pane {
+    top: auto;
+    bottom: 10px;
+    max-height: 70vh;
+    padding: 16px;
+  }
+  .vgrid {
+    gap: 16px;
+  }
+  .vcol + .vcol {
+    padding-left: 16px;
+  }
+}
+/* ---------- X-ray ---------- */
+@property --xr {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.xray {
+  --mx: 50%;
+  --my: 50%;
+  position: absolute;
+  inset: 9px;
+  z-index: 1;
+  padding: 26px 30px;
+  border-radius: 8px;
+  color: #dfe3ea;
+  background:
+    linear-gradient(#ffffff0c 1px, #0000 1px) 0 0/100% 22px,
+    linear-gradient(90deg, #ffffff0c 1px, #0000 1px) 0 0/22px 100%,
+    #06080c;
+  clip-path: circle(var(--xr) at var(--mx) var(--my));
+  transition: --xr 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+  pointer-events: none;
+  overflow: hidden;
+}
+.xray.look {
+  --xr: 170px;
+}
+.xray.full {
+  --xr: 1200px;
+  transition-duration: 1.1s;
+}
+.xray > b {
+  font-weight: 500;
+  font-size: 18px;
+}
+.xl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  height: calc(100% - 46px);
+  margin-top: 16px;
+}
+.xl > span {
+  padding: 14px;
+  border: 1px solid #8d95a4;
+  border-radius: 6px;
+  background: #0d1016;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+.xl b {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  font-size: 16px;
+  color: #fff;
+}
+.xl i {
+  font-style: normal;
+  color: #b7bdc9;
+}
+@media (max-width: 620px) {
+  .xray {
+    padding: 10px 12px;
+  }
+  .xl {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    margin-top: 6px;
+    height: calc(100% - 30px);
+  }
+  .xl > span {
+    padding: 6px 8px;
+  }
+  .xl i {
+    display: none;
+  }
+  .xl b {
+    font-size: 14px;
+  }
+}
+.l .xr {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #6f7683;
+  cursor: pointer;
+}
+/* the hole his blast opens on the way into a project */
+.gate {
+  position: fixed;
+  z-index: 28;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 55%, #dfe5ef00 72%);
+  pointer-events: none;
+  animation: gate 0.85s ease-in forwards;
+}
+@keyframes gate {
+  40% {
+    transform: scale(110);
+    opacity: 1;
+  }
+  to {
+    transform: scale(130);
+    opacity: 0;
+  }
+}
+.plq.away {
+  opacity: 0;
+}
+.plq {
+  transition: opacity 0.3s;
+}
+@media print {
+  #gl,
+  #mini,
+  #hint,
+  #nav,
+  #lite,
+  #ask,
+  #card,
+  .pane {
+    display: none !important;
+  }
+}
+/* an open X-ray comes in front of the text card beside it */
+.plate:has(.xray.full) .slab {
+  z-index: 3;
+}
+#proof b {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #proof b {
+    font-size: 15px;
+  }
+  #ask form {
+    flex-wrap: wrap;
+  }
+  #q {
+    flex: 1 1 100%;
+  }
+  #ask form .btn {
+    flex: 1;
+  }
+}
+#top .who {
+  text-wrap: balance;
 }

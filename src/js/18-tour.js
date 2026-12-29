@@ -56,6 +56,7 @@ const STOPS = () => [
     home('skills'),
     '#uni',
     'This loop holds everything he can do. What he builds is on one side, how he leads is on the other, and his projects sit where they cross.',
+    4700,
   ],
   [home('about'), '#rail', 'He also leads. He is president of the Mobile App Development Club this year.'],
   [
@@ -64,11 +65,12 @@ const STOPS = () => [
     'That’s the tour. If you liked it, his email is right here. Click me any time and ask about anything you saw.',
   ],
 ];
-function tour() {
+function tour(S) {
   closeAsk();
+  closePane();
   power(1);
   $('hint').style.opacity = 0;
-  TR = { i: -1, S: STOPS(), lv: view.lv, id: 0, pause: 0, snd: 0 };
+  TR = { i: -1, S: Array.isArray(S) ? S : STOPS(), lv: view.lv, id: 0, pause: 0, snd: 0 };
   $('tour').classList.add('up');
   $('tbar').replaceChildren(...TR.S.map(() => document.createElement('i')));
   $('tsnd').hidden = !TTS;

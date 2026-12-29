@@ -569,6 +569,121 @@ const DISC = Array.from({ length: 620 }, () => {
   const q = Math.pow(Math.random(), 0.6);
   return [0.1 + q * 0.34, Math.random() * 6.283, 0.1 / (0.16 + q), Math.random()];
 });
+// ---------- power: the swarm builds the loop, but it has no life until his chest beam hits the crossing ----------
+// front is how far the power has spread from the crossing: 0 is dead, above 1.2 everything runs. surge is the extra rush just after the hit
+const UP = { front: still || !ext ? 9 : 0, surge: 0, ph: 0, t: 0, wait: 0, sd: 0, em: 0 },
+  uFar = (x) => Math.asin(Math.min(1, Math.abs(x))) * 0.6366,
+  // life at a point of the loop, and the bright edge of the wave as it passes
+  uLife = (x) => Math.max(0, Math.min(1, (UP.front - uFar(x)) / 0.16)),
+  uEdge = (x) => (UP.front > 1.4 || UP.front <= 0 ? 0 : Math.max(0, 1 - Math.abs(UP.front - 0.08 - uFar(x)) / 0.15));
+// runs the scene once each time the loop is built: fly over, pull back and charge, push out and fire, let it run
+function uniShow(dt, now, T) {
+  const p = pet,
+    el = $('uni'),
+    ease = (v, to, k) => v + (to - v) * Math.min(1, dt * k),
+    calm = () => {
+      p.charge = ease(p.charge, 0, 7);
+      p.blast = ease(p.blast, 0, 7);
+      p.dim = ease(p.dim || 0, 0, 5);
+      return null;
+    };
+  UP.surge = Math.max(0, UP.surge - dt / 2.6);
+  if (!el.classList.contains('on')) {
+    UP.front = UP.surge = UP.ph = UP.wait = 0;
+    return calm();
+  }
+  if (UP.front > 0) UP.front = Math.min(9, UP.front + dt * (0.34 + UP.front * 0.55));
+  if (UP.front > 1.4) UP.front = 9;
+  // while it is being built, both hands follow the edge that is appearing
+  const job = AG.find((g) => g.job && g.job.el === el);
+  if (job) {
+    calm();
+    const b = el.getBoundingClientRect(),
+      k = job.job.ph === 2 && job.job.len ? Math.min(1, job.job.t / job.job.len) : 0;
+    return { aim: [b.left + b.width / 2, Math.max(60, Math.min(h - 40, b.top + b.height * (0.12 + 0.76 * k)))] };
+  }
+  if (UP.front >= 9 && !UP.ph) return calm();
+  const r = ucv.getBoundingClientRect(),
+    q = uXY(0, 0),
+    core = [r.left + q[0], r.top + q[1]],
+    seen = r.width > 0 && core[1] > 150 && core[1] < h - 30 && core[0] > 0 && core[0] < w,
+    asking = $('ask').classList.contains('up') || TR || (PW.on && card.classList.contains('up'));
+  UP.t += dt;
+  const go = (ph) => {
+    UP.ph = ph;
+    UP.t = 0;
+  };
+  if (UP.ph < 3 && (!seen || p.drag)) {
+    UP.ph = UP.wait = 0;
+    return calm();
+  }
+  // up and to one side of the crossing, so the beam leaves his chest and never passes his legs
+  if (!UP.ph) {
+    UP.sd = p.x > core[0] ? 1 : -1;
+    go(1);
+  }
+  const dx = Math.min(r.width * 0.3, 250),
+    at = asking ? null : [Math.max(p.z * 16, Math.min(w - p.z * 16, core[0] + UP.sd * dx)), Math.max(p.z * GUIDE.height + 78, core[1] - 95)],
+    out = { at, aim: core };
+  if (UP.ph === 1) {
+    calm();
+    if (asking ? UP.t > 1.4 : (Math.hypot(p.x - at[0], p.y - at[1]) < 16 && UP.t > 0.35) || UP.t > 3.2) go(2);
+    // hands down while he flies there
+    return { at };
+  }
+  if (UP.ph === 2) {
+    p.charge = Math.min(1, UP.t / 1.35);
+    p.dim = ease(p.dim || 0, 0.62, 3.2);
+    // the dead loop gives up its last grains: they stream off it and into his chest
+    if (UP.t < 1.05 && now - UP.em > 40) {
+      UP.em = now;
+      const L = [];
+      for (let i = 0; i < (big ? 34 : 18); i++) {
+        const c = uP(UL(Math.random() * 6.283, (Math.random() - 0.5) * 0.12)),
+          v = uXY(c[0], c[1]),
+          t1 = clock + 0.45 + Math.random() * 0.35;
+        L.push([r.left + v[0], r.top + v[1], 1.6, 1, clock, t1, t1, 0, 3]);
+      }
+      emit(L);
+    }
+    if (UP.t > 1.6) {
+      p.rings = [[-1, T + 0.26, 0.5, 34], [1, T + 0.3, 1.0, 120], [1, T + 0.46, 1.2, 190], [1, T + 0.7, 1.5, 280]];
+      go(3);
+    }
+  } else if (UP.ph === 3) {
+    p.charge = ease(p.charge, 0, 16);
+    // a thin line finds the crossing first, then the whole reactor lets go down it
+    p.blast = UP.t < 0.26 ? ease(p.blast, 0.2, 30) : UP.t < 2.3 ? ease(p.blast, 1, 24) : ease(p.blast, 0, 9);
+    p.dim = ease(p.dim || 0, UP.t < 0.3 ? 0.7 : 0, UP.t < 0.3 ? 9 : 2.2);
+    // the kick pushes him back along the beam
+    if (at && UP.t > 0.26 && UP.t < 2.3) {
+      at[0] += UP.sd * 20;
+      at[1] -= 9;
+    }
+    if (UP.t > 0.34 && UP.front <= 0) {
+      UP.front = 0.02;
+      UP.surge = 1;
+    }
+    // swarm agents ride the beam into the crossing and carry the power out along both sides
+    if (UP.t > 0.26 && UP.t < 2.2 && now - UP.em > 40) {
+      UP.em = now;
+      const L = [],
+        reach = Math.min(1, UP.front + 0.12);
+      for (let i = 0; i < (big ? 46 : 24); i++) {
+        const a = Math.PI / 2 + (Math.random() - 0.5) * Math.PI * reach + (Math.random() < 0.5 ? Math.PI : 0),
+          c = uP(UL(a, (Math.random() - 0.5) * 0.09)),
+          v = uXY(c[0], c[1]),
+          t1 = clock + 0.34 + Math.random() * 0.34;
+        L.push([r.left + v[0], r.top + v[1], 1.2 + Math.random() * 1.1, 1, clock, t1, t1 + 0.12 + Math.random() * 0.2, 0, 2]);
+      }
+      emit(L);
+    }
+    // once the beam has died away he lowers his arms, so his palms never light up here
+    if (UP.t > 2.6) out.aim = null;
+    if (UP.t > 3) go(0);
+  }
+  return out;
+}
 function uWeave(c, S, zz, hv, pa) {
   const ce = uP([0, 0]),
     [X0, Y0] = uXY(ce[0], ce[1]),
@@ -590,16 +705,20 @@ function uWeave(c, S, zz, hv, pa) {
         my_ = (a[1] + b[1]) / 2,
         bend = 0.16 + ph * 0.12,
         cx = mx_ + (b[1] - a[1]) * bend * (ph > 0.5 ? 1 : -1),
-        cy = my_ - (b[0] - a[0]) * bend * (ph > 0.5 ? 1 : -1);
+        cy = my_ - (b[0] - a[0]) * bend * (ph > 0.5 ? 1 : -1),
+        lf = uLife(UNI[j].p[0]);
       if (Math.max(a[0], b[0], cx) < 0 || Math.min(a[0], b[0], cx) > W) continue;
-      c.globalAlpha = lit ? 0.85 : hp >= 0 || hs >= 0 ? 0.07 : foc ? 0.34 : 0.27;
+      // before the power comes a thread is only a row of dashes
+      c.setLineDash(lf < 0.5 ? [3, 11] : []);
+      c.globalAlpha = (lit ? 0.85 : hp >= 0 || hs >= 0 ? 0.07 : foc ? 0.34 : 0.27) * (0.42 + 0.58 * lf) + 0.4 * uEdge(UNI[j].p[0]);
       c.strokeStyle = '#dfe5ef';
       c.lineWidth = lit ? 1.5 : 0.8;
       c.beginPath();
       c.moveTo(a[0], a[1]);
       c.quadraticCurveTo(cx, cy, b[0], b[1]);
       c.stroke();
-      for (let g = 0; g < (lit ? 3 : 1); g++) {
+      c.setLineDash([]);
+      for (let g = 0; g < (lf < 0.5 ? 0 : lit || UP.surge > 0.1 ? 3 : 1); g++) {
         const q = (UN.T * 0.13 + ph + g / 3) % 1,
           m = 1 - q,
           x = m * m * a[0] + 2 * m * q * cx + q * q * b[0],
@@ -612,15 +731,16 @@ function uWeave(c, S, zz, hv, pa) {
       }
     }
   // the woven cloud
+  const L0 = uLife(0);
   if (X0 > -R0 * 3 && X0 < W + R0 * 3 && Y0 > -R0 * 3 && Y0 < H_ + R0 * 3) {
-    const st = UN.port ? 2 : 1;
+    const st = (UN.port ? 2 : 1) * (L0 < 0.5 ? 3 : 1);
     for (let s = 0; s < 3; s++) {
       const w = WEB[s],
         q = UN.T * w.w,
         C = Math.cos(q),
         Z = Math.sin(q),
         P = w.n.map((p) => [X0 + (p[0] * C - p[1] * Z) * R0 * ax, Y0 + (p[0] * Z + p[1] * C) * R0 * ay]);
-      c.globalAlpha = [0.5, 0.36, 0.25][s];
+      c.globalAlpha = [0.5, 0.36, 0.25][s] * (0.4 + 0.6 * L0 + 0.7 * UP.surge);
       c.strokeStyle = '#c3cad6';
       c.lineWidth = 0.7;
       c.beginPath();
@@ -632,10 +752,10 @@ function uWeave(c, S, zz, hv, pa) {
       c.stroke();
       c.fillStyle = '#eef1f6';
       for (const hi of [0, 1]) {
-        c.globalAlpha = hi ? 0.95 : 0.5;
+        c.globalAlpha = (hi ? 0.95 : 0.5) * (0.24 + 0.76 * L0);
         c.beginPath();
         P.forEach((p, i) => {
-          if (w.n[i][2] > 1.15 !== !!hi) return;
+          if (w.n[i][2] > 1.15 !== !!hi || (L0 < 0.5 && i % 2)) return;
           const r = w.n[i][2] * (0.75 + Math.pow(zz, 0.55) * 0.42);
           c.moveTo(p[0] + r, p[1]);
           c.arc(p[0], p[1], r, 0, 6.3);
@@ -644,14 +764,15 @@ function uWeave(c, S, zz, hv, pa) {
       }
     }
     // a bright disc turning round the core
-    const g2 = R0 * 1.5;
-    c.globalAlpha = 0.85;
+    const g2 = R0 * (1.5 + UP.surge * 1.5);
+    c.globalAlpha = 0.85 * L0;
     c.drawImage(UN.gl, X0 - g2 * ax * 0.62, Y0 - g2 * ay * 0.62, g2 * ax * 1.24, g2 * ay * 1.24);
     for (const hi of [0, 1]) {
       c.fillStyle = hi ? '#fff' : '#aeb6c4';
-      c.globalAlpha = hi ? 0.92 : 0.6;
+      c.globalAlpha = (hi ? 0.92 : 0.6) * (0.2 + 0.8 * L0);
       c.beginPath();
       for (const p of DISC) {
+        if (L0 < 0.5 && p[3] % 0.1 > 0.045) continue;
         if (p[3] > 0.7 !== !!hi) continue;
         const a = p[1] + UN.T * p[2] * 1.1,
           x = X0 + Math.cos(a) * p[0] * R0 * ax,
@@ -668,8 +789,9 @@ function uWeave(c, S, zz, hv, pa) {
       [X, Y] = uXY(cc[0], cc[1]),
       R1 = uRs(u) * S;
     if (X + R1 * 2.4 < 0 || X - R1 * 2.4 > W || Y + R1 * 2.4 < 0 || Y - R1 * 2.4 > H_) return;
-    const dim = UN.f >= 0 && UN.f !== j ? 0.4 : 1,
-      st = UN.port && zz < 2 ? 2 : 1;
+    const lf = uLife(u.p[0]),
+      dim = (UN.f >= 0 && UN.f !== j ? 0.4 : 1) * (0.34 + 0.66 * lf),
+      st = (UN.port && zz < 2 ? 2 : 1) * (lf < 0.5 ? 2 : 1);
     c.strokeStyle = '#c3cad6';
     c.lineWidth = 0.7;
     const dots = [];
@@ -722,7 +844,8 @@ function drawUni(dt, all) {
   uSize();
   const r = ucv.getBoundingClientRect();
   if (!UN.W || (!all && (r.bottom < 0 || r.top > h || !$('uni').classList.contains('on')))) return;
-  UN.T += dt;
+  // nothing turns until the power comes; the surge spins everything up before it settles
+  UN.T += dt * uLife(0) * (1 + UP.surge * 5);
   const K = all ? 1 : Math.min(1, dt * 2.9),
     lz = Math.log(UN.z) + (Math.log(UN.tz) - Math.log(UN.z)) * K;
   UN.z = Math.exp(lz);
@@ -743,17 +866,21 @@ function drawUni(dt, all) {
     n = d.length / 4;
   for (let i = 0; i < n; i++) {
     const o = i * 4;
-    d[o] += dt * 0.016 * (1.4 - d[o + 2] * 0.6);
+    const lf = uLife(Math.cos(d[o])),
+      eg = uEdge(Math.cos(d[o]));
+    d[o] += dt * 0.016 * (1.4 - d[o + 2] * 0.6) * lf * (1 + UP.surge * 9);
+    // half built: gaps in the loop, and most of the dust still missing
+    if (lf < 0.5 && (d[o + 3] > 0.5 || Math.sin(d[o] * 11 + 1) + Math.sin(d[o] * 17) * 0.6 < -0.35)) continue;
     const t = d[o],
-      p = UL(t, d[o + 1]),
+      p = UL(t, d[o + 1] * (1 + eg * 0.9)),
       q = UN.port ? [p[1], p[0]] : p,
       par = 1 + (d[o + 2] - 0.8) * 0.1,
       X = W / 2 + (q[0] - UN.x * par) * S,
       Y = H_ / 2 + (q[1] - UN.y * par) * S;
     if (X < -3 || X > W + 3 || Y < -3 || Y > H_ + 3) continue;
     const tw = 0.72 + 0.28 * Math.sin(UN.T * 1.7 + d[o + 3] * 40),
-      b = Math.min(3, Math.max(0, ((1 - Math.abs(d[o + 1]) * 6) * 4 * d[o + 2] * tw) | 0));
-    B4[b].push(X, Y, p[0] > 0 ? 1 : 0, d[o + 2]);
+      b = lf < 0.5 ? 0 : Math.min(3, Math.max(0, ((1 - Math.abs(d[o + 1]) * 6) * 4 * d[o + 2] * tw + eg * 3 + UP.surge * 0.8) | 0));
+    B4[b].push(X, Y, p[0] > 0 ? 1 : 0, d[o + 2] * (1 + eg * 0.9));
   }
   const gz = Math.min(1.9, Math.pow(zz, 0.33));
   B4.forEach((L, b) => {
@@ -774,7 +901,8 @@ function drawUni(dt, all) {
   uWeave(c, S, zz, hv, pa);
   const ga = 1 - sst(1.15, 2.1, zz);
   if (ga > 0.01) {
-    c.globalAlpha = ga;
+    const lt = uLife(0.62);
+    c.globalAlpha = ga * (0.5 + 0.5 * lt);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const fs = UN.port ? 17 : Math.min(30, W * 0.026);
@@ -794,6 +922,11 @@ function drawUni(dt, all) {
     }
     c.globalAlpha = 1;
   }
+  // names stay clear of the zoom buttons in the corner
+  const clear = (x, y, half) => !(x + half > W - 108 && y > H_ - 76),
+    // skills he was asked to light up, and the room their names already take
+    WT = UN.want,
+    taken = [];
   UNI.forEach((u, j) => {
     const ce = uP(u.p),
       [X, Y] = uXY(ce[0], ce[1]),
@@ -801,28 +934,34 @@ function drawUni(dt, all) {
       E = uRs(u) * (UN.port ? 1.65 : 0.95) * S;
     if (X + A < -60 || X - A > W + 60 || Y + E < -60 || Y - E > H_ + 60) return;
     const on = (hv && hv.u === j) || UN.f === j,
-      dimm = UN.f >= 0 && UN.f !== j ? 0.45 : 1;
-    c.globalAlpha = dimm * (on ? 0.42 : 0.2);
+      lf = uLife(u.p[0]),
+      eg = uEdge(u.p[0]),
+      dimm = (UN.f >= 0 && UN.f !== j ? 0.45 : 1) * (on ? 1 : 0.55 + 0.45 * lf);
+    c.globalAlpha = dimm * (on ? 0.42 : 0.2) + eg * 0.5;
     c.strokeStyle = '#c3cad6';
     c.lineWidth = 1;
     const m = u.k.length > 6;
     for (const q of m ? [0.62, 1] : [1]) {
       c.beginPath();
-      c.ellipse(X, Y, A * q, E * q, 0, 0, 7);
+      c.ellipse(X, Y, A * q, E * q, 0, j * 1.3, j * 1.3 + (lf < 1 ? 3.4 + lf * 2.9 : 7));
       c.stroke();
     }
-    c.globalAlpha = dimm;
-    const gs = (on ? 62 : 46) * (u.s ? 1 : 2.6) * Math.pow(zz, 0.38);
+    c.globalAlpha = Math.min(1, dimm * lf + eg);
+    const gs = (on ? 62 : 46) * (u.s ? 1 + eg * 2.4 : 2.6 + UP.surge * 2.2) * Math.pow(zz, 0.38);
     c.drawImage(UN.gl, X - gs / 2, Y - gs / 2, gs, gs);
     const cs = (u.s ? 10 : 21 + Math.sin(UN.T * 1.3) * 1.2) * Math.pow(zz, 0.62);
+    c.globalAlpha = dimm * (0.4 + 0.6 * lf);
     c.drawImage(UN.sp, X - cs / 2, Y - cs / 2, cs, cs);
     u.k.forEach((k, i) => {
       const [x, y] = uXY(...uPl(u, i)),
         h2 = hv && hv.u === j && hv.i === i,
-        s = (h2 ? 7 : 4.6) * (u.s ? 1 : 1.9) * Math.pow(zz, u.s ? 0.72 : 0.5);
-      c.globalAlpha = dimm;
+        hot = WT && WT.has(k),
+        s = (hot ? 15 + 3 * Math.sin(UN.T * 4 + i) : h2 ? 7 : 4.6) * (u.s ? 1 : 1.9) * Math.pow(zz, u.s ? 0.72 : 0.5);
+      c.globalAlpha = hot ? 1 : dimm * (0.45 + 0.55 * lf) * (WT ? 0.18 : 1);
+      if (hot) c.drawImage(UN.gl, x - s * 1.7, y - s * 1.7, s * 3.4, s * 3.4);
       c.drawImage(UN.sp, x - s / 2, y - s / 2, s, s);
-      const pl = u.s || UN.port ? pa : Math.max(pa, 0.92);
+      let pl = u.s || UN.port ? pa : Math.max(pa, 0.92);
+      if (WT && pa < 0.5) pl = hot ? 1 : 0;
       if (pl > 0.02 && x > -80 && x < W + 80) {
         c.globalAlpha = pl * dimm;
         c.font = `500 ${UN.port ? 13 : h2 ? 17 : 15}px Text,sans-serif`;
@@ -830,6 +969,12 @@ function drawUni(dt, all) {
         c.textBaseline = 'top';
         const w2 = c.measureText(k).width / 2,
           tx_ = Math.max(w2 + 6, Math.min(W - w2 - 6, x));
+        if (!clear(tx_, y + s / 2 + 4, w2)) return;
+        if (hot) {
+          c.globalAlpha = 1;
+          if (taken.some(([a, b, d]) => Math.abs(a - tx_) < d + w2 + 6 && Math.abs(b - y) < 17)) return;
+          taken.push([tx_, y, w2]);
+        }
         c.lineWidth = 4;
         c.strokeStyle = 'rgba(5,6,8,.85)';
         c.strokeText(k, tx_, y + s / 2 + 4);
@@ -842,7 +987,7 @@ function drawUni(dt, all) {
       : UN.f === j && zz > 2
         ? 1
         : (1 - sst(1.3, 2, zz)) * dimm;
-    if (la > 0.02) {
+    if (la > 0.02 && !(WT && zz < 2.4) && clear(X, u.s ? Y + E + 5 : Y - E, 60)) {
       c.globalAlpha = la;
       const big_ = u.s ? zz > 2.6 : zz > 1.6;
       c.font = `500 ${UN.port ? (big_ ? 17 : 12.5) : big_ ? 21 : on ? 16.5 : 15}px Text,sans-serif`;

@@ -39,7 +39,7 @@ Lead with the strongest number. Say what it was measured on. Then say what it do
 Answer plainly, with no defending. Name the real limit from the notes, then what is planned for it.
 
 ## hire (75 words)
-Think like the person hiring. Give two pieces of evidence that fit their need, not adjectives. Be clear that he is a student with no work experience yet. Point to his email.
+Think like the person hiring. Give two pieces of evidence: name the project or event and what it achieved, with its number. Say once, plainly, that he is a student with no work experience yet. End with his email.
 
 ## choose (60 words)
 Make a recommendation. One choice, one reason. Then a second choice for a different taste.

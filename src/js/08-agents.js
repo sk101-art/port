@@ -21,8 +21,33 @@ const io = new IntersectionObserver(
   },
   { rootMargin: '0px 0px -4% 0px' },
 );
+// what was built on an earlier visit is simply there on the next one. The first screen and the skills map always play
+let BUILT = new Set();
+const laid = new Set(),
+  partOf = (e) => {
+    if (e.id === 'uni' || e.closest('#top,#nav')) return '';
+    const s = e.closest('.plate') || e.closest('section.w,footer');
+    return e.closest('#pv') ? `pv-${view.id}-${view.lv}` : s ? s.id : '';
+  },
+  rebuildAll = () => {
+    BUILT = new Set();
+    laid.clear();
+    try {
+      localStorage.removeItem('built');
+    } catch (e) {}
+  };
+try {
+  BUILT = new Set(JSON.parse(localStorage.getItem('built') || '[]'));
+} catch (e) {}
 const watch = () =>
   document.querySelectorAll('[data-b]').forEach((e) => {
+    if (!e.seen && BUILT.has(partOf(e))) {
+      e.seen = e.done = 1;
+      e.classList.replace('q', 'on');
+      e.querySelectorAll('.num').forEach((n) => n.classList.add('done'));
+      if (e.end) e.end();
+      if (e.dataset.end === 'iso' && iso) iso.el.end();
+    }
     if (!e.seen) {
       io.unobserve(e);
       io.observe(e);
@@ -53,6 +78,13 @@ function finish(j) {
   const el = j.el;
   if (j.ended) return;
   j.ended = 1;
+  const part = partOf(el);
+  if (part && !laid.has(part)) {
+    laid.add(part);
+    try {
+      localStorage.setItem('built', JSON.stringify([...new Set([...BUILT, ...laid])]));
+    } catch (e) {}
+  }
   el.classList.add('on');
   el.classList.remove('q');
   el.style.clipPath = '';
@@ -93,7 +125,7 @@ function take(g) {
       t: 0,
       type: ty,
       fresh: g.k < 0.6,
-      len: ty === 'type' ? Math.min(1.5, 0.35 + n * 0.018) : el.pc_ ? 0.75 : q2.height > 200 ? 1 : 0.55,
+      len: ty === 'type' ? Math.min(1.5, 0.35 + n * 0.018) : el.pc_ ? 0.75 : el.id === 'uni' ? 2.4 : q2.height > 200 ? 1 : 0.55,
     };
     if (g.k < 0.6) {
       [g.x, g.y] = homeAt(g.i);

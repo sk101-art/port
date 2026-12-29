@@ -37,6 +37,7 @@ function extra(s, raw) {
     sayName(raw);
     return true;
   }
+  if (operate(s, raw)) return true;
   const m = raw.match(/^(?:my name is|i am|i’m|i'm)\s+([\p{L}'’-]{2,16})\W*$/iu);
   if (m) {
     sayName(m[1]);
@@ -44,6 +45,10 @@ function extra(s, raw) {
   }
   if (/\btour\b|show me around/.test(s)) {
     tour();
+    return true;
+  }
+  if (/\blights?\b|\b(dark|light|white|black) (mode|theme)\b/.test(s) && s.split(' ').length < 7) {
+    lights(/\bdark|\bblack|\boff\b/.test(s) ? 0 : /\blight (mode|theme)|\bwhite|\bon\b/.test(s) ? 1 : undefined);
     return true;
   }
   if (/write my name/.test(s)) {

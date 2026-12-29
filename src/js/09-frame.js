@@ -1,7 +1,7 @@
 // ---------- every frame: give each grain a target, let its spring carry it ----------
 function swarm(T, dt, ds) {
-  const ax = pet.x + pet.tip[0],
-    ay = pet.y + pet.tip[1],
+  // the grains leave and return through both hands
+  const hands = [srcAt(0), srcAt(1)],
     fr = form && form.el.getBoundingClientRect(),
     W2 = who > 0,
     bh = W2 ? $('cast').getBoundingClientRect() : null,
@@ -11,6 +11,7 @@ function swarm(T, dt, ds) {
       R1 = r1[i],
       R2 = r2[i],
       rl = role[i];
+    const [ax, ay] = hands[i & 1];
     let tx_,
       ty_,
       ts,
@@ -179,9 +180,99 @@ function swarm(T, dt, ds) {
     OUT[o + 3] = AN[i];
     OUT[o + 4] = SH[i];
     OUT[o + 5] = MO[i];
-    OUT[o + 6] = (i % 128) + (tac ? 128 : 0);
+    OUT[o + 6] = (i % 128) + (tac ? 128 : 0) + (rl === 2 ? 256 : 0);
     OUT[o + 7] = AL[i];
   }
+}
+// his repulsors. Behind the body: jets and palm beams. In front of it: the chest beam and the light in each palm
+function thrust(T, front) {
+  const p = pet,
+    z = p.z,
+    t = T % 60,
+    rear = (p.back || 0) > 0.5,
+    beam = (a, b, w0, w1, k, e, j = 1) => {
+      gl.uniform1f(U.J, j);
+      gl.uniform2f(U.A, a[0], a[1]);
+      gl.uniform2f(U.B, b[0], b[1]);
+      gl.uniform2f(U.W, w0, w1);
+      gl.uniform1f(U.K, k);
+      gl.uniform1f(U.E, e);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    },
+    // toward the work, stopping short of it so the end can turn into arrows
+    to = (a, k) => [a[0] + (p.focus[0] - a[0]) * k, a[1] + (p.focus[1] - a[1]) * k];
+  let U;
+  if (!front && (LITE.k > 0.01 || LITE.e > 0.01)) {
+    const c = srcAt(2);
+    U = use('w', [bQ]);
+    gl.uniform2f(U.O, c[0] * dpr, (h - c[1]) * dpr);
+    gl.uniform1f(U.K, LITE.k);
+    gl.uniform1f(U.E, LITE.e);
+    gl.uniform1f(U.T, t);
+    gl.uniform1f(U.D, dpr);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+  U = use('r', [bQ]);
+  gl.uniform2f(U.R, w, h);
+  gl.uniform1f(U.T, t);
+  if (!front) {
+    for (const j of p.jets || [])
+      if (j[6] > 0.03) {
+        const a = [p.x + j[0], p.y + j[1]];
+        beam(a, [a[0] + j[2] * j[4], a[1] + j[3] * j[4]], j[5] * 2.1, j[5] * 0.62, j[6], 0.42);
+      }
+    if (p.src && p.focus && p.fire > 0.03)
+      for (const k of [0, 1]) {
+        // a short beam: the swarm carries the rest of the way
+        const a = srcAt(k),
+          L = Math.hypot(p.focus[0] - a[0], p.focus[1] - a[1]) || 1;
+        beam(a, to(a, Math.min(0.72, (z * 88) / L)), z * 3.7, z * 1.7, p.fire, 0.4);
+      }
+  } else if (p.focus && p.blast > 0.03 && !rear) beam(srcAt(2), to(srcAt(2), 1.22), z * (2.6 + p.blast), z * (3.4 + p.blast * 3.2), Math.min(1, p.blast * 1.6), 0.95, 2);
+  U = use('g', [bQ]);
+  gl.uniform2f(U.R, w, h);
+  gl.uniform1f(U.T, t);
+  const glow = (a, s, k, c = 0, q = 0, x = 0) => {
+    if (k < 0.03) return;
+    gl.uniform2f(U.P, a[0], a[1]);
+    gl.uniform1f(U.Z, s);
+    gl.uniform1f(U.K, k);
+    gl.uniform1f(U.H, c);
+    gl.uniform1f(U.Q, q);
+    gl.uniform1f(U.X, x);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  };
+  // with his back to us his chest is on the far side, so its light shows round him and not over him
+  if (!front) {
+    if (rear) glow(srcAt(2), z * (16 + 22 * p.charge), p.charge, p.charge);
+    return;
+  }
+  if (!p.src) return glow(srcAt(0), 34, p.beamOn);
+  for (const j of p.jets || []) glow([p.x + j[0], p.y + j[1]], z * j[5] * 4.6, j[6] * 0.75);
+  for (const k of [0, 1]) glow(srcAt(k), z * 10, p.fire * 0.7);
+  // speaking aloud: his chest beats with the words
+  if (p.beat > 0.03 && !rear) glow(srcAt(2), z * (11 + 9 * p.beat), p.beat);
+  if (!rear) glow(srcAt(2), z * (13 + 15 * p.charge), p.charge, p.charge);
+  if (p.blast > 0.03 && !rear) {
+    glow(srcAt(2), z * 23, p.blast * 0.9);
+    glow(srcAt(2), z * 120, p.blast * 0.8, 0, 0, p.blast);
+    glow(p.focus, z * (50 + 6 * Math.sin(T * 31)), p.blast);
+    glow(p.focus, z * 190, p.blast * 0.8, 0, 0, p.blast);
+  }
+  // shock rings: one from his chest as it lets go, three from the crossing as it takes the power
+  for (const [at, born, life, size] of p.rings || []) {
+    const q = (T - born) / life;
+    if (q > 0 && q < 1) glow(at < 0 ? srcAt(2) : p.focus, size * z, 1.5, 0, 0.04 + 0.95 * (1 - Math.pow(1 - q, 2.4)));
+  }
+}
+// the page goes dim while he draws the power in, so his light is the brightest thing on it. It lies under every grain
+function dusk() {
+  if (!((pet.dim || 0) > 0.01)) return;
+  const U = use('b', [bQ]);
+  gl.uniform2f(U.R, w, h);
+  gl.uniform3f(U.B, w / 2, h / 2, Math.max(w, h));
+  gl.uniform1f(U.K, pet.dim);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 function pickForm() {
   if ($('stage').classList.contains('up')) return;
@@ -219,7 +310,8 @@ function pickForm() {
 }
 function frame(now) {
   requestAnimationFrame(frame);
-  const T = still ? 99 : (now - t0) / 1000,
+  const c0 = performance.now(),
+    T = still ? 99 : (now - t0) / 1000,
     dt = Math.min(0.034, Math.max(0.001, (now - last) / 1000));
   last = now;
   const ds = scr - scrollY;
@@ -230,6 +322,10 @@ function frame(now) {
   html.style.setProperty('--g', (35 + tx * 150 + ((scrollY * 0.06) % 60)).toFixed(1) + '%');
   if (!live && T > SOLID) {
     live = true;
+    if (LITE.back) {
+      LITE.back = 0;
+      setTimeout(() => lights(1), 1200);
+    }
     html.classList.remove('intro');
     watch();
     try {
@@ -248,6 +344,9 @@ function frame(now) {
     drawUni(dt);
     if (live) pickForm();
     swarm(T, dt, ds);
+    // time spent here, not time between frames: a battery saver slows frames down without the machine being slow
+    LOW.ms = (LOW.ms || 6) * 0.98 + (performance.now() - c0) * 0.02;
+    LOW.slow = LOW.ms > (LOW.slow ? 9 : 15) ? 1 : 0;
   }
   const u = soft((T - FOLD - 0.1) / 1.8),
     S1 = slot();
@@ -264,7 +363,7 @@ function frame(now) {
         gl.uniform2f(U.TI, tx, ty);
       }
     },
-    stageUp = $('stage').classList.contains('up');
+    stageUp = $('stage').classList.contains('up') || (G[1] + 740 * G[3] > 90 && !!panes());
   if (F > 0 && !stageUp && G[1] + 740 * G[3] > 0) {
     const U = use('t', [bT]);
     com(U);
@@ -287,25 +386,16 @@ function frame(now) {
       }
     }
     if (live) {
-      const ti = tipOf(),
-        px_ = ti < 0 ? pet.x + pet.tip[0] : X[ti],
-        py_ = ti < 0 ? pet.y + pet.tip[1] : Y[ti];
-      let U;
-      if (pet.beamOn > 0.02) {
-        U = use('g', [bQ]);
-        gl.uniform2f(U.R, w, h);
-        gl.uniform2f(U.P, px_, py_);
-        gl.uniform1f(U.K, pet.beamOn);
-        gl.uniform1f(U.RED, pet.red || 0);
-        gl.drawArrays(gl.TRIANGLES, 0, 6);
-      }
-      U = use('c', [bN, bC]);
+      dusk();
+      const f = pet.focus || srcAt(0),
+        U = use('c', [bN, bC]);
       gl.uniform2f(U.R, w, h);
-      gl.uniform2f(U.P, px_, py_);
+      for (let k = 0; k < 3; k++) gl.uniform2f(U['P' + k], ...srcAt(k));
+      gl.uniform2f(U.F, ...f);
       gl.uniform1f(U.C, clock);
       gl.uniform1f(U.S, scrollY);
-      gl.uniform1f(U.RED, pet.red || 0);
       ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, NC);
+      thrust(T, 0);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, bO);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, OUT);
@@ -313,6 +403,7 @@ function frame(now) {
     com(U);
     gl.uniform1f(U.RED, pet.red || 0);
     ext.drawArraysInstancedANGLE(gl.TRIANGLES, 0, 6, N);
+    if (live) thrust(T, 1);
     U = use('a', [bQ]);
     com(U);
     const spr = (x, y, an, s, k, j) => {

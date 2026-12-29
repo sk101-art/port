@@ -38,7 +38,7 @@ function smashOne(el, cx, cy, cap) {
       pic.width = im.naturalWidth;
       pic.height = im.naturalHeight;
       const c = pic.getContext('2d');
-      c.filter = 'grayscale(1) brightness(.9)';
+      c.filter = 'grayscale(1) brightness(.9)' + (LITE.on ? ' invert(1)' : '');
       c.drawImage(im, 0, 0);
     }
     if (im.complete && K)

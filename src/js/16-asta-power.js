@@ -173,6 +173,7 @@ const place = (e, r, s) => {
 };
 // puts the question card away. The red light stays until he is clicked again
 function closeCard() {
+  if (card.classList.contains('up')) unforge(card);
   stopAsk();
   PW.tags.forEach((t) => t.b.remove());
   PW.tags = [];
@@ -252,9 +253,10 @@ function tagIt(o) {
   drawCard();
   if (fresh) putCard(r);
   card.classList.add('up');
+  if (fresh) forge(card, r);
   hint('', 0);
   $('hint').style.opacity = 0;
-  if (big) setTimeout(() => cq.focus({ preventScroll: true }), 260);
+  if (big) setTimeout(() => cq.focus({ preventScroll: true }), 60);
 }
 function putCard(r) {
   if (!big) {
@@ -288,7 +290,7 @@ const chipsFor = (L) =>
           r = flat(t.box);
         untag();
         card.classList.remove('up');
-        if (e) smash([e], (r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+        if (e) chestShot(r, () => smash([e], (r[0] + r[2]) / 2, (r[1] + r[3]) / 2));
       };
       return b;
     }),
@@ -311,23 +313,22 @@ function drawCard() {
   cq.placeholder = many ? 'Ask about these' : 'Ask about this';
   $('cadd').textContent = T.length < 3 ? 'Click something else to add it.' : '';
 }
-let ctl = null,
-  wr = 0;
+let ctl = null;
 const stopAsk = () => {
   if (ctl) ctl.abort();
   ctl = null;
   PW.busy = 0;
   PW.seq++;
-  clearInterval(wr);
+  hush();
   card.classList.remove('think');
 };
 const clean = (s) =>
   s
     .replace(/\n?\s*G?O?:?\s*$/, (m) => (/GO/.test(m) ? '' : m))
-    .replace(/\n?\s*GO:[\s\S]*$/, '')
+    .replace(/\n?\s*(GO|DO):[\s\S]*$/, '')
     .replace(/\*\*|^#+ /gm, '')
     .trim();
-function goBtns(s) {
+function placeBtns(s) {
   const m = s.match(/GO:\s*(\w+)(?:\s+([012]))?/);
   if (!m) return [];
   const k = m[1];
@@ -488,8 +489,14 @@ async function think(q, tags, pid, on, done, step = () => {}) {
     if (me === PW.seq && PW.busy) step(THINKS[A.kind] || 'Choosing what matters');
   }, 2300);
   const quick = QUICK.find((x) => x[0].test(q.toLowerCase().trim())),
-    old = AC.get(key);
-  if (quick) {
+    old = AC.get(key),
+    // a ready answer that is almost the same question saves a request, and he approved every word of it
+    same = !o.tags.length && !o.hist.length && nearest(kb.faq, q, pid ? [pid] : [], 1)[0];
+  if (same && same[0] > 0.97 && !quick && !old) {
+    how = 'notes';
+    s = same[1][2] + (INFO[same[1][0]] ? `\nGO: ${same[1][0]}` : '');
+    await new Promise((k) => setTimeout(k, 700));
+  } else if (quick) {
     how = 'notes';
     s = quick[1];
     await new Promise((k) => setTimeout(k, 350));
@@ -522,7 +529,7 @@ async function think(q, tags, pid, on, done, step = () => {}) {
     }
   else await new Promise((k) => setTimeout(k, 600));
   if (me !== PW.seq) return;
-  const v = vet(s, A.facts + ' ' + q + ' ' + (quick ? s : ''), 1);
+  const v = vet(s, A.facts + ' ' + q + ' ' + (quick || how === 'notes' ? s : ''), 1);
   let t = v.text;
   if (t.length < 12) {
     t = lookUp(q, tags, pid);
@@ -553,40 +560,9 @@ function askCard(q) {
   $('casked').textContent = q;
   $('cgo').replaceChildren();
   if (TTS) TTS.stop();
-  let full = '',
-    n = 0,
-    fin = null;
+  let fin = '';
   const pid = html.classList.contains('pv') ? view.id : (PW.tags.map((t) => t.el.closest('.plate')).find(Boolean) || {}).id,
-    rg = document.createRange();
-  // letters are written at a steady pace, each few of them landing from the lead arrow
-  wr = setInterval(() => {
-    if (n < full.length) {
-      card.classList.remove('think');
-      n = Math.min(full.length, n + Math.max(2, ((full.length - n) / 26) | 0));
-      cans.textContent = full.slice(0, n);
-      cans.scrollTop = 1e5;
-      const tn = cans.firstChild;
-      if (tn && ext && !still) {
-        rg.setStart(tn, Math.max(0, n - 3));
-        rg.setEnd(tn, n);
-        const r = rg.getBoundingClientRect(),
-          L = [];
-        if (r.width)
-          for (let i = 0; i < 9; i++)
-            L.push([
-              r.right + Math.random() * 26,
-              r.top + Math.random() * r.height,
-              1.05,
-              0.95,
-              clock,
-              clock + 0.22 + Math.random() * 0.12,
-              clock + 0.42 + Math.random() * 0.1,
-              1,
-            ]);
-        emit(L);
-      }
-    } else if (fin != null) {
-      clearInterval(wr);
+    out = writer(cans, () => {
       if (PW.tags.length < 2) {
         const f = follow(fin);
         if (f.length) chipsFor([...f, ...(ext && !still ? ['Break it'] : [])]);
@@ -601,16 +577,16 @@ function askCard(q) {
           return b;
         }),
       );
-    }
-  }, 32);
+      finishWith($('cqs'));
+    });
   think(
     q,
     PW.tags,
     pid,
-    (t) => (full = t),
+    (t) => out.set(t),
     (s) => {
       fin = s;
-      card.classList.remove('think');
+      out.end();
     },
     (m) => {
       $('cstep').textContent = m;
@@ -652,6 +628,8 @@ document.addEventListener(
     if (!o) return;
     e.stopPropagation();
     e.preventDefault();
+    // the second press of a double click selects a word. It is still the same pick
+    if (e.detail > 1) return getSelection().removeAllRanges();
     if (s) getSelection().removeAllRanges();
     tagIt(o);
   },
@@ -667,10 +645,6 @@ addEventListener('hashchange', () => {
 });
 function tickPower(dt, now) {
   PW.k += ((PW.on ? 1 : 0) - PW.k) * Math.min(1, dt * (PW.on ? 5 : 3.5));
-  const z = pet.z,
-    au = $('aura');
-  au.style.transform = `translate(${pet.x}px,${pet.y - 26 * z}px)`;
-  au.style.opacity = PW.k < 0.01 ? 0 : PW.k * (PW.busy ? 1 : 0.86 + Math.sin(now * 0.0022) * 0.08);
   if (!PW.on) return;
   if (iso && PW.tags.length) {
     iso.auto = 0;
@@ -691,7 +665,10 @@ function tickPower(dt, now) {
   }
   const lt = PW.tags[PW.tags.length - 1];
   PW.r = lt ? flat(lt.box) : null;
-  PW.tags.forEach((t) => t.b.classList.toggle('scan', !!PW.busy));
+  // the thing he was asked about: powered up while he thinks, then simply picked again
+  const hot = !!PW.busy && TALK.ph !== 'write';
+  PW.tags.forEach((t) => t.b.classList.toggle('scan', hot));
+  card.classList.toggle('think', hot);
   let o = null;
   if (want && !TR && !pet.drag && !(getSelection() + '').length) {
     const e = document.elementFromPoint(mx, my);
@@ -709,22 +686,4 @@ function tickPower(dt, now) {
     html.classList.add('canask');
   } else html.classList.remove('canask');
   PW.aim = o ? flat(o.box) : null;
-  if (PW.busy && lt && now - (PW.em || 0) > 70 && PW.r[3] > 0 && PW.r[1] < h) {
-    PW.em = now;
-    const r = PW.r,
-      L = [],
-      yy = (now / 900) % 1,
-      y = r[1] + (r[3] - r[1]) * yy;
-    for (let i = 0; i < 34; i++)
-      L.push([
-        r[0] + Math.random() * (r[2] - r[0]),
-        y + (Math.random() - 0.5) * 5,
-        1.15,
-        1,
-        clock,
-        clock + 0.3 + Math.random() * 0.1,
-        clock + 0.46 + Math.random() * 0.2,
-      ]);
-    emit(L);
-  }
 }

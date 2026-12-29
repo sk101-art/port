@@ -121,9 +121,12 @@ const KNOW = [
   ],
 ];
 const CHIPS = [
+  'Show me proof he can ship',
+  'Compare two projects',
   'Take the tour',
   'Write my name',
   'Break the page',
+  'Switch the lights',
   'Who is Sujay?',
   'Explain HERMES simply',
   'His skills',
@@ -132,40 +135,35 @@ const CHIPS = [
   'Replay the intro',
 ];
 $('chips').innerHTML = CHIPS.map((c) => `<button type="button">${c}</button>`).join('');
-let typeT = 0;
+// everything he says on the big screen is written by his own hands
 const typeOut = (s) => {
-  clearInterval(typeT);
-  let i = 0;
-  const p = $('said');
-  if (still) {
-    p.textContent = s;
-    return;
-  }
-  p.textContent = '';
-  typeT = setInterval(() => {
-    i += 2;
-    p.textContent = s.slice(0, i);
-    if (i >= s.length) clearInterval(typeT);
-  }, 22);
+  const W = writer($('said'), () => sayAloud(s));
+  W.set(s);
+  W.end();
 };
 const openAsk = () => {
   closeCard();
-  $('ask').classList.add('up');
+  closePane();
+  if (!$('ask').classList.contains('up')) {
+    $('ask').classList.add('up');
+    forge($('ask'));
+  }
   $('hint').style.opacity = 0;
   pet.said = 1;
   pet.sleep = 0;
   pet.wave = (last - t0) / 1000 + 1.6;
-  if (big) setTimeout(() => $('q').focus({ preventScroll: true }), 350);
+  if (big) setTimeout(() => $('q').focus({ preventScroll: true }), 60);
 };
 const closeStage = () => {
     if (PW.busy) stopAsk();
     $('stage').classList.remove('up');
     who = 0;
     form = null;
-    clearInterval(typeT);
+    hush();
   },
   closeAsk = () => {
     naming = 0;
+    if ($('ask').classList.contains('up')) unforge($('ask'));
     closeStage();
     $('ask').classList.remove('up');
   };
@@ -206,20 +204,26 @@ function answer(s) {
     who = 0;
     form = null;
     $('stage').classList.add('up');
-    clearInterval(typeT);
     $('said').textContent = 'Thinking…';
     $('go').replaceChildren();
     setForm({ el: $('cast'), pts: words('...', $('cast').clientWidth, $('cast').clientHeight || h * 0.4) });
-    const say = $('said');
     stopAsk();
+    let fin = '';
+    const out = writer($('said'), () => {
+      sayAloud($('said').textContent);
+      tell(fin);
+    });
     think(
       s,
       [],
       (pk && pk[0]) || (html.classList.contains('pv') ? view.id : undefined),
-      (t) => {
-        if (t) say.textContent = t;
-      },
+      (t) => out.set(t),
       (f) => {
+        fin = f;
+        out.end();
+      },
+    );
+    const tell = (f) => {
         $('go').replaceChildren(
           ...[
             ...follow(f).map((x) => [
@@ -249,8 +253,8 @@ function answer(s) {
           el: c,
           pts: k ? sample(c.clientWidth, c.clientHeight, ICON[k]) : words('ASTA', c.clientWidth, c.clientHeight),
         });
-      },
-    );
+        finishWith($('go'));
+      };
     return;
   }
   const a = (KNOW.find((k) => k[0].test(s)) || [
@@ -295,12 +299,16 @@ function answer(s) {
     moved = 0;
     pet.ox = mx - pet.x;
     pet.oy = my - pet.y;
-    pet.tapUntil = (performance.now() - t0) / 1000 + 1.4;
     m.setPointerCapture(e.pointerId);
     m.dataset.d = 1;
   });
   m.addEventListener('pointermove', (e) => {
     if (!m.dataset.d) return;
+    // once he is charging, moving the pointer aims him instead of carrying him
+    if (OV.on) {
+      if (OV.aim || Math.hypot(e.clientX - sx, e.clientY - sy) > 24) OV.aim = [e.clientX, e.clientY];
+      return;
+    }
     if (!moved && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) {
       moved = 1;
       pet.drag = 1;
@@ -327,6 +335,12 @@ function answer(s) {
     if (moved) {
       moved = 0;
       return;
+    }
+    const o = pet.offer;
+    pet.offer = null;
+    if (o && performance.now() < o.till) {
+      $('hint').style.opacity = 0;
+      return o.run();
     }
     if ($('ask').classList.contains('up')) closeAsk();
     else power(!PW.on);

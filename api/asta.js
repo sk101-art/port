@@ -4,8 +4,8 @@ import { KNOW, askText, letterText } from './_brain.js';
 const env = (k) => process.env[k] || '';
 const URL_ = () => env('GEMINI_URL') || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 const keys = () => ['GEMINI_API_KEY_1', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'GEMINI_API_KEY'].map(env).map((k) => k.trim()).filter((k, i, a) => k && a.indexOf(k) === i);
-// the best model first; the light one has its own limits, so it is the backup
-const models = () => (env('GEMINI_MODELS') || 'gemini-3.8-flash,gemini-3.5-flash-lite').split(',').map((m) => m.trim()).filter(Boolean);
+// light models only: quick, and generous on the free plan. The older one has its own limits, so it is the backup
+const models = () => (env('GEMINI_MODELS') || 'gemini-3.5-flash-lite,gemini-3.1-flash-lite').split(',').map((m) => m.trim()).filter(Boolean);
 
 const LIMIT = { perMinute: 8, body: 12000, question: 400, tags: 3, firstWord: 12000, cached: 200 };
 const resting = new Map(); // "model:key number" -> time it may be used again
@@ -84,7 +84,7 @@ async function connect(prompt) {
         const r = await fetch(URL_(), {
           method: 'POST', signal: stop.signal,
           headers: { 'content-type': 'application/json', authorization: `Bearer ${K[i]}` },
-          body: JSON.stringify({ model, stream: true, reasoning_effort: 'low', max_tokens: 1600, messages: [{ role: 'user', content: prompt }] }),
+          body: JSON.stringify({ model, stream: true, reasoning_effort: 'low', temperature: 0.7, max_tokens: 2000, messages: prompt }),
         });
         if (!r.ok || !r.body) {
           resting.set(slot, Date.now() + rest(r.status, await r.text().catch(() => '')));
@@ -119,7 +119,7 @@ export async function POST(req) {
   if (tooFast(req)) return text('Slow down', 429);
 
   let prompt, id = '';
-  if (o.kind === 'letter') prompt = letterText(cut(o.about, 60), cut(o.notes, 500));
+  if (o.kind === 'letter') prompt = [{ role: 'user', content: letterText(cut(o.about, 60), cut(o.notes, 500)) }];
   else {
     const q = cut(o.q, LIMIT.question).trim();
     if (!q) return text('Bad request', 400);
@@ -128,7 +128,8 @@ export async function POST(req) {
       tags: list(o.tags, LIMIT.tags).map((t) => ({ title: cut(t?.title, 60), text: cut(t?.text, 600), where: cut(t?.where, 120) })),
       hist: list(o.hist, 6).map((x) => ({ q: cut(x?.q, 300), a: cut(x?.a, 500) })),
     };
-    prompt = askText(KNOW, ask).text;
+    const p = askText(KNOW, ask);
+    prompt = [{ role: 'system', content: p.system }, { role: 'user', content: p.user }];
     if (!ask.hist.length) id = JSON.stringify([q.toLowerCase(), ask.pid, ask.lv, ask.tags]);
     if (id && answers.has(id)) return text(answers.get(id));
   }

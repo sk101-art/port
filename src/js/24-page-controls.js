@@ -37,6 +37,14 @@ addEventListener('keydown', (e) => {
 });
 function replay() {
   scrollTo({ top: 0, behavior: 'instant' });
+  play(null);
+  rebuildAll();
+  // the opening is drawn on black. The light comes back by itself once he has landed
+  if (LITE.on) {
+    LITE.on = 0;
+    setLight(0);
+    LITE.back = 1;
+  }
   for (const g of AG) {
     if (g.job) finish(g.job);
     g.job = null;

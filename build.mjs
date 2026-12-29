@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const root = dirname(fileURLToPath(import.meta.url));
-const read = (p) => readFileSync(join(root, p), 'utf8');
+// Git on Windows may hand out CRLF line endings; everything below expects LF
+const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
 const TABS = ['home', 'skills', 'leadership', 'certificates', 'contact'];
 
 // ---------- knowledge: the same files feed the page and Asta ----------
